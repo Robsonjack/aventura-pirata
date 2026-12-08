@@ -1,4 +1,4 @@
-const VERSAO = 'aventura-pirata-v9';
+const VERSAO = 'aventura-pirata-v10';
 // Ao alterar arquivos já cacheados, aumente VERSAO; arquivos novos entram em ARQUIVOS.
 const ARQUIVOS = [
   './index.html',
