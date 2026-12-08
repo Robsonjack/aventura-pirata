@@ -411,11 +411,11 @@ const units = {
   franky:{cost:125, cooldown:30, armadura:3000}
 };
 const capitaoLevels=[
-  {hp:300,interval:1.4,kind:'grain',count:1},
-  {hp:450,interval:1.2,kind:'grain',count:2},
-  {hp:600,interval:2.8,kind:'explosive',count:1},
-  {hp:900,interval:1.8,kind:'beam',count:1,knockback:10},
-  {hp:1500,interval:2.2,kind:'explosive',count:1,stun:1.5}
+  {hp:300,interval:1.4},
+  {hp:450,interval:1},
+  {hp:600,interval:1.4},
+  {hp:900,interval:1.1,rajada:3},
+  {hp:1500,interval:.9,perfurante:true}
 ];
 const inimigos = {
   common:{hp:120, speed:14, score:100},
@@ -463,7 +463,7 @@ const VOICE_FILES={
 };
 const MAX_FALAS=3, FALA_DURACAO=2.2, FALA_FADE=.4, FALA_POP=.18;
 // Dano por golpe (não varia com a dificuldade); capitao lista o dano de cada nível (1 a 5).
-const DANO={chopper:15,capitao:[20,20,80,120,250],zoro:1800,faca:40,marineFighter:100,marineSword:100,marineGunner:20,boss:100,brook:20,sanji:30,usopp:1800,escudo:100,koby:100,smoker:100,caesar:100};
+const DANO={chopper:15,capitao:[25,50,120,240,450],zoro:1800,faca:40,marineFighter:100,marineSword:100,marineGunner:20,boss:100,brook:20,sanji:30,usopp:1800,escudo:100,koby:100,smoker:100,caesar:100};
 // Carne inicial, vida e velocidade dos inimigos e multiplicador de monstros por dificuldade.
 const DIFICULDADES={
   facil:{nome:'Fácil',carne:150,vida:.8,velocidade:1,monstros:1,caveiras:1},
@@ -523,7 +523,7 @@ function definirDificuldade(nome){
 }
 const animationSources={
   sceneries:Array.from({length:5},(_,index)=>`cenario_fase${index+1}.png`),
-  capitaes:Array.from({length:5},(_,index)=>`fazendeiro_lv${index+1}.png.png`),
+  capitaes:['luffy_base.png','luffy_gear2.png','luffy_gear3.png','luffy_gear4.png','luffy_gear5.png'],
   chopper_produzir:'chopper_produzir.png.png',
   chopper_atacar:'chopper_atacar.png.png',
   chopper_morrer:'chopper_morrer.png.png',
@@ -578,7 +578,7 @@ const spriteSpecs={
   zoro:{cols:5,rows:2,union:true},
   nami:{cols:5,rows:2,union:true,inset:3,states:{idle:{frames:[0,1,2],loop:true,fps:3},attack:{frames:[3,4,5,6,7,8],dur:1.2,impact:3},final:{frames:[9],dur:.18}}},
   caixote:{cols:5,rows:2,union:false,inset:3},
-  capitao:{cols:2,rows:2,union:false,states:{idle:{frames:[0],loop:true},attack:{frames:[1,2,3],dur:.3,impact:1}}}
+  capitao:{cols:5,rows:4,faixas:[5,2,2,2],union:false,states:{idle:{frames:[0],loop:true},attack:{frames:[1,2,3,4,5,6,7,8,9,10],dur:.5,impact:4}}}
 };
 const defaultSpec={cols:2,rows:2,union:false};
 const specOf=name=>spriteSpecs[name]||defaultSpec;
@@ -624,19 +624,29 @@ function desenharImagemUnica(imagem,x,y,largura,altura,centralizada=false){
   ctx.drawImage(imagem,b.x,b.y,b.width,b.height,x-w/2,centralizada?y-h/2:y-h,w,h);
 }
 // Com union, todos os quadros usam o mesmo retângulo, evitando tremor entre frames.
-function prepareSheet(source,cols,rows,{limits=[],union=true,inset=0}={}){
+function prepareSheet(source,cols,rows,{limits=[],union=true,inset=0,faixas}={}){
   const sheet=document.createElement('canvas');sheet.width=source.naturalWidth||source.width;sheet.height=source.naturalHeight||source.height;
   const context=sheet.getContext('2d',{willReadFrequently:true});context.drawImage(source,0,0);
   const pixels=context.getImageData(0,0,sheet.width,sheet.height);chromaKey(pixels.data);
-  const cellW=sheet.width/cols,cellH=sheet.height/rows,cells=[];
-  if(inset>0)for(let frame=0;frame<cols*rows;frame++){const col=frame%cols,row=Math.floor(frame/cols),left=Math.round(col*cellW),right=Math.round((col+1)*cellW),top=Math.round(row*cellH),bottom=Math.round((row+1)*cellH);for(let y=top;y<bottom;y++)for(let x=left;x<right;x++)if(x<left+inset||x>=right-inset||y<top+inset||y>=bottom-inset)pixels.data[(y*sheet.width+x)*4+3]=0;}
-  context.putImageData(pixels,0,0);
-  for(let frame=0;frame<cols*rows;frame++){
-    const col=frame%cols,row=Math.floor(frame/cols),left=Math.round(col*cellW),right=Math.round((col+1)*cellW),top=Math.round(row*cellH),bottom=Math.min(Math.round((row+1)*cellH),top+Math.floor(cellH*(limits[frame]||1)));
+  const cellH=sheet.height/rows,cells=[],corpos=[];
+  for(let row=0;row<rows;row++)for(let col=0,total=faixas?.[row]||cols;col<total;col++){
+    const cellW=sheet.width/total,left=Math.round(col*cellW),right=Math.round((col+1)*cellW),top=Math.round(row*cellH),bottom=Math.round((row+1)*cellH),limite=limits[cells.length];
+    const fimY=limite?Math.min(bottom,top+Math.floor(cellH*limite)):bottom;
+    const fimCorpo=Math.min(right,left+Math.round(sheet.width/cols));
     let minX=right,minY=bottom,maxX=left-1,maxY=top-1;
-    for(let y=top;y<bottom;y++)for(let x=left;x<right;x++)if(pixels.data[(y*sheet.width+x)*4+3]>48){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-    cells.push({left,top,right,bottom,empty:maxX<minX,minX,minY,maxX,maxY});
+    let corpoMin=bottom,corpoMax=top-1,pesMin=right,pesMax=left-1;
+    for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+      const alpha=(y*sheet.width+x)*4+3;
+      if(inset>0&&(x<left+inset||x>=right-inset||y<top+inset||y>=bottom-inset))pixels.data[alpha]=0;
+      if(y>=fimY||pixels.data[alpha]<=48)continue;
+      minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+      if(faixas&&x<fimCorpo){corpoMin=Math.min(corpoMin,y);corpoMax=y;if(y>=top+cellH*.7){pesMin=Math.min(pesMin,x);pesMax=Math.max(pesMax,x);}}
+    }
+    cells.push({left,top,right,bottom:fimY,empty:maxX<minX,minX,minY,maxX,maxY});
+    if(faixas)corpos.push({x:pesMax>=pesMin?(pesMin+pesMax)/2:(left+fimCorpo)/2,base:corpoMax>=corpoMin?corpoMax+1:bottom,altura:Math.max(1,corpoMax>=corpoMin?corpoMax-corpoMin+1:bottom-top)});
   }
+  context.putImageData(pixels,0,0);
+  if(faixas)sheet.ancorasCorpo=corpos;
   const parts=cells.filter(cell=>!cell.empty).map(cell=>({x0:cell.minX-cell.left,y0:cell.minY-cell.top,x1:cell.maxX+1-cell.left,y1:cell.maxY+1-cell.top}));
   const ux=parts.length?Math.min(...parts.map(part=>part.x0)):0,uy=parts.length?Math.min(...parts.map(part=>part.y0)):0,uw=parts.length?Math.max(...parts.map(part=>part.x1))-ux:0,uh=parts.length?Math.max(...parts.map(part=>part.y1))-uy:0;
   sheet.frameBounds=cells.map(cell=>{
@@ -749,7 +759,7 @@ async function loadAnimationSheets(onProgress=()=>{}){
   const sheetFor=(name,image,limits)=>{const spec=specOf(name),sheet=prepareSheet(image,spec.cols,spec.rows,{limits:limits||spec.limits,union:spec.union??true,inset:spec.inset||0});sheet.states=spec.states||{idle:{frames:[0],loop:true}};sheet.facing=spec.facing||'right';return sheet;};
   const sceneries=[],capitaes=[],entries=[],shots={};
   for(const asset of sceneryAssets)sceneries.push(await process(asset,item=>imagemOuPlaceholder(item,{largura:LARGURA_BASE,altura:SCENE_H,margem:0})));
-  for(const [index,asset] of capitaoAssets.entries())capitaes.push(await process(asset,item=>sheetFor('capitao',imagemOuPlaceholder(item,specOf('capitao')),index===0&&item.path.includes('fazendeiro_lv')?[.925,.925,.92,.92]:undefined)));
+  for(const asset of capitaoAssets)capitaes.push(await process(asset,item=>{const spec=specOf('capitao'),sheet=prepareSheet(imagemOuPlaceholder(item,spec),spec.cols,spec.rows,spec);sheet.states=spec.states;return sheet;}));
   for(const [name,asset] of otherAssets)entries.push([name,await process(asset,item=>sheetFor(name,imagemOuPlaceholder(item,specOf(name))))]);
   for(const [name,asset] of unicosAssets)entries.push([name,await process(asset,item=>prepararImagemUnica(imagemOuPlaceholder(item)))]);
   const framesSheet=frames=>prepareSheet(packFrames(imagensDosQuadros(frames)),frames.length,1);
@@ -1230,8 +1240,8 @@ ui.shovel.addEventListener('click',()=>{if(!game||!['playing','planning'].includ
 function position(event){const ponto=pontoDeTela(event),{x,y,escala,panX}=cameraCampo;return {x:(ponto.x-x+panX)/escala,y:logicalY((ponto.y-y)/escala)};}
 function plantAt(point){if(point.x<LEFT||point.x>=RIGHT||point.y<0||point.y>=H)return null;const col=Math.floor((point.x-LEFT)/CELL),lane=Math.floor(point.y/ROW);return game.plants.find(plant=>plant.col===col&&plant.lane===lane)||null;}
 function mergeCapitaes(source,target){
-  if(!source||!target||source.endangered||target.endangered||source===target||source.type!=='capitao'||target.type!=='capitao'||(source.level||1)!==(target.level||1)||(target.level||1)>=5||!game.plants.includes(source)||!game.plants.includes(target))return false;
-  target.level=(target.level||1)+1;target.maxHp=Math.round(capitaoLevels[target.level-1].hp*multiplicadorCarta('capitao'));target.hp=Math.min(target.maxHp,target.hp+source.hp);target.timer=.25;target.actionAnimation=0;target.squash=1.6;
+  if(!source||!target||source.endangered||target.endangered||source===target||source.type!=='capitao'||target.type!=='capitao'||gearDoCapitao(source)!==gearDoCapitao(target)||gearDoCapitao(target)>=5||!game.plants.includes(source)||!game.plants.includes(target))return false;
+  target.level=target.mergeLevel=gearDoCapitao(target)+1;target.maxHp=Math.round(capitaoLevels[target.mergeLevel-1].hp*multiplicadorCarta('capitao'));target.hp=Math.min(target.maxHp,target.hp+source.hp);target.timer=.25;target.anim=null;target.flash=.35;
   game.plants.splice(game.plants.indexOf(source),1);game.selectedCapitao=null;game.effects.push({x:target.x,y:target.y,life:.8});SFX.merge();falar(target,true);updateUI();return true;
 }
 function moverNoCampo(cliente){if(!game||controle.pausado)return;const point=position(cliente);game.hover=point.x>=LEFT&&point.x<RIGHT&&point.y>=0&&point.y<H?{col:Math.floor((point.x-LEFT)/CELL),lane:Math.floor(point.y/ROW)}:null;const cursor=document.getElementById('hakiCursor');cursor.hidden=game.selected!=='haki';if(!cursor.hidden){cursor.style.left=`${cliente.clientX}px`;cursor.style.top=`${cliente.clientY}px`;}if(game.state==='playing'){if(game.armamento>0&&(cliente.buttons>0||cliente.identifier!==undefined))esmagarComArmamento(point);coletarCarneEm(point);}}
@@ -1537,16 +1547,18 @@ function update(dt){
     plant.timer-=dt;decayFx(plant,dt);
     plant.actionAnimation=Math.max(0,(plant.actionAnimation||0)-dt);
     if(plant.type==='capitao'){
-      const sheet=plantSheet(plant),config=capitaoLevels[(plant.level||1)-1],a=ensureAnim(plant,sheet);
-      if(plantHasTarget(plant)&&plant.timer<=impactDelay(sheet,'attack')&&(a.state!=='attack'||a.fired||a.done)){playAnim(plant,'attack',sheet,null,true);plant.squash=-.35;}
-      if(tickAnim(plant,sheet,dt)==='impact'&&plantHasTarget(plant)){
-        for(let index=0;index<config.count;index++)game.bullets.push({lane:plant.lane,x:plant.x+22-index*15,y:plant.y-30+index*14,damage:danoDe('capitao',(plant.level||1)-1),fonte:config.kind==='explosive'?'explosivo':config.kind==='beam'?'feixe':'grao',stun:config.stun||0,knockback:config.knockback||0,speed:config.kind==='beam'?520:config.kind==='explosive'?190:210,kind:config.kind,hitEnemies:new Set()});
-        plant.timer=Math.max(plant.timer,0)+config.interval;plant.squash=1;audio.play('shoot');
+      const sheet=plantSheet(plant),gear=gearDoCapitao(plant),config=capitaoLevels[gear-1],a=ensureAnim(plant,sheet);
+      if(alvosDoCapitao(plant).length&&plant.timer<=impactDelay(sheet,'attack')&&(a.state!=='attack'||a.done))playAnim(plant,'attack',sheet,null,true);
+      if(tickAnim(plant,sheet,dt)==='impact'){
+        const total=config.rajada||1,ombro=plant.x+12;
+        for(let indice=0;indice<total;indice++)game.bullets.push({type:'rubber_punch',lane:plant.lane,x:ombro,ombro,gear,espera:indice*.08,damage:DANO.capitao[gear-1]/total,perfurante:config.perfurante,hitEnemies:new Set()});
+        plant.timer=config.interval;audio.play('shoot');
       }
       if(a.done&&a.state==='attack')playAnim(plant,'idle',sheet,null,true);
     }
   }
   for(const bullet of game.bullets){
+    if(bullet.type==='rubber_punch'){atualizarSocoEsticado(bullet,dt);continue;}
     const previousX=bullet.x;bullet.x+=bullet.speed*dt;bullet.t=(bullet.t||0)+dt;
     const targets=[...game.enemies,...game.obstaculos].filter(enemy=>enemy.hp>0&&enemy.lane===bullet.lane&&enemy.x+27>=previousX&&enemy.x-27<=bullet.x&&!bullet.hitEnemies.has(enemy)&&!enemy.subterraneo&&!(enemy.voando&&!(FONTES[bullet.fonte]||{}).alta)).sort((first,second)=>first.x-second.x);
     for(const target of targets){
@@ -1654,7 +1666,37 @@ function impactDelay(sheet,name){const state=animState(sheet,name);if(!state)ret
 function stateDuration(sheet,name){const st=sheet.states[animState(sheet,name)],n=st.frames.length;return st.dur??n/(st.fps||8);}
 function squashFx(entity){const q=entity.squash||0;return {sx:1+.12*q,sy:1-.12*q};}
 function decayFx(entity,dt){entity.flash=Math.max(0,(entity.flash||0)-dt);entity.squash=(entity.squash||0)*Math.exp(-dt*12);}
-function plantSheet(plant){return sprites.capitaes[(plant.level||1)-1];}
+function gearDoCapitao(plant){return plant.mergeLevel??plant.level??1;}
+function plantSheet(plant){return sprites.capitaes[gearDoCapitao(plant)-1];}
+function alvosDoCapitao(plant){
+  return [...game.enemies,...game.obstaculos].filter(alvo=>alvo.hp>0&&!alvo.subterraneo&&alvo.lane===plant.lane&&alvo.x>=plant.x&&alvo.x<=RIGHT);
+}
+function atualizarSocoEsticado(proj,dt){
+  if(proj.espera>0){proj.espera-=dt;return;}
+  if(proj.recuando){proj.x=Math.max(proj.ombro,proj.x-dt*2000);proj.dead=proj.x<=proj.ombro;return;}
+  const anterior=proj.x;
+  proj.x=Math.min(RIGHT,anterior+dt*1900);
+  const alvos=alvosDoCapitao({x:proj.ombro-12,lane:proj.lane}).filter(alvo=>alvo.x+22>=anterior&&alvo.x-22<=proj.x&&!proj.hitEnemies.has(alvo)).sort((primeiro,segundo)=>primeiro.x-segundo.x);
+  for(const alvo of alvos){
+    const fonte=FONTES[proj.gear>=3?'feixe':'grao'];
+    if(proj.gear===3){danoEmArea(alvo.lane,Math.min(COLS-1,Math.floor((alvo.x-LEFT)/CELL)),proj.damage,.5,0,fonte);SFX.explosion();}
+    else{aplicarDano(alvo,proj.damage,fonte);audio.play('hit');}
+    proj.hitEnemies.add(alvo);
+    if(!proj.perfurante||alvo.obstaculo){proj.x=Math.max(proj.ombro,alvo.x);proj.recuando=true;break;}
+  }
+  if(proj.x>=RIGHT)proj.recuando=true;
+}
+function desenharSocoEsticado(proj){
+  if(proj.espera>0||proj.x<=proj.ombro)return;
+  const altura=figuraNaFileira(proj.lane).altura,y=(proj.lane+.5)*ROW-altura*.56;
+  const cor=proj.gear===5?'#fff7dc':proj.gear>=3?'#24222e':'#e9a179';
+  ctx.save();ctx.lineCap='round';
+  if(proj.gear===2||proj.gear===5){ctx.shadowColor=proj.gear===2?'#ff87b7':'#ffc64e';ctx.shadowBlur=14;}
+  line(proj.ombro,y,proj.x,y,cor,9);
+  cartoonOval(proj.x,y,12,9,cor,proj.gear===5?'#f5c24d':'#533733',2);
+  if(proj.gear===5)for(let indice=0;indice<4;indice++){const x=proj.ombro+(proj.x-proj.ombro)*(indice+.5)/4;line(x-5,y+6,x+4,y-7,'#ffd25a',2);}
+  ctx.restore();
+}
 function plantHasTarget(plant){return [...game.enemies,...game.obstaculos].some(enemy=>enemy.hp>0&&enemy.lane===plant.lane&&enemy.x>plant.x);}
 function apagarChamasNaCelula(lane,col){
   game.ondasFogo=game.ondasFogo.filter(onda=>{if(onda.lane!==lane)return true;if(onda.col!==undefined)return onda.col!==col;(onda.apagadas||=new Set()).add(col);return true;});
@@ -1726,7 +1768,15 @@ function updateChopper(plant,dt){
 }
 // Quadros com pés em y+fx.base (ou centralizados com fx.center); devolve o topo desenhado.
 function drawSheetFrame(g,sheet,index,x,y,width,height,fx={}){
-  const total=sheet.cols*sheet.rows,i=((index%total)+total)%total,b=(fx.grade?sheet.tightBounds?.[i]:null)||sheet.frameBounds[i];
+  const total=sheet.frameBounds.length,i=((index%total)+total)%total,b=(fx.grade?sheet.tightBounds?.[i]:null)||sheet.frameBounds[i];
+  const corpo=fx.grade&&sheet.ancorasCorpo?.[i];
+  if(corpo){
+    const escala=height/corpo.altura,drawX=x+(b.x-corpo.x)*escala,drawY=y+(b.y-corpo.base)*escala;
+    g.save();g.fillStyle='rgba(0, 0, 0, 0.35)';g.beginPath();g.ellipse(x,y-4*SCENE_H/(canvas.clientHeight*cameraCampo.escala),26,5,0,0,Math.PI*2);g.fill();
+    g.drawImage(sheet,b.x,b.y,b.width,b.height,drawX,drawY,b.width*escala,b.height*escala);
+    if(fx.flash>0){g.filter='brightness(1.4) sepia(1) saturate(2)';g.globalAlpha=Math.min(1,fx.flash/.25);g.drawImage(sheet,b.x,b.y,b.width,b.height,drawX,drawY,b.width*escala,b.height*escala);}
+    g.restore();return y-height;
+  }
   const ratio=Math.min(width/b.width,height/b.height),dw=b.width*ratio,dh=b.height*ratio,ground=fx.base!==undefined?y+fx.base:fx.center?y+dh/2:y+height/2,feet=ground-(fx.lift||0);
   if(fx.shadow!==false){const k=fx.shadowScale??1,offset=fx.grade?4*SCENE_H/(canvas.clientHeight*cameraCampo.escala):3;g.fillStyle='rgba(0, 0, 0, 0.35)';g.beginPath();g.ellipse(x,ground-offset,Math.min(dw*.32,26)*k,5*k,0,0,Math.PI*2);g.fill();}
   const ajuste=fx.alinharPes?(sheet.centrosDosPes[i]-(b.x+b.width/2))*ratio*(fx.flip??1)*(fx.sx??1):0;
@@ -1901,6 +1951,7 @@ function draw(){
   if(game.hover&&game.selected&&!['shovel','haki','franky','zoro','poderVento'].includes(game.selected)&&['playing','planning'].includes(game.state)&&!game.plants.some(plant=>plant.lane===game.hover.lane&&plant.col===game.hover.col)){const y=(game.hover.lane+.5)*ROW;nosPes(y,()=>{ctx.save();ctx.globalAlpha=.48;drawPlant({type:game.selected,x:LEFT+(game.hover.col+.5)*CELL,y,hp:1,maxHp:1});ctx.restore();});}
   for(const caixa of game.obstaculos)nosPes(caixa.y,()=>{ctx.save();if(caixa.brilhante&&caixa.hp>0){ctx.shadowColor='#ffdc55';ctx.shadowBlur=10+5*Math.sin(game.time*6);}drawSheetFrame(ctx,sprites.caixote,quadroCaixote(caixa),centroDaColuna(caixa.col),caixa.y,64,68,{base:0,grade:true,flash:caixa.flash});ctx.restore();});
   for(const plant of game.plants)nosPes(plant.y,()=>drawPlant(plant));
+  for(const proj of game.bullets)if(proj.type==='rubber_punch')nosPes((proj.lane+.5)*ROW,()=>desenharSocoEsticado(proj));
   ctx.save();ctx.beginPath();ctx.rect(LEFT-100,-OFFSET_Y,RIGHT-LEFT+125,SCENE_H);ctx.clip();for(const enemy of game.enemies)if(!emNevoa(enemy))nosPes((enemy.lane+.5)*ROW,()=>drawEnemy(enemy));ctx.restore();
   for(const navio of game.navios)if(navio.state!=='spent')nosPes((navio.lane+.5)*ROW,()=>drawNavio(navio));
   for(const bullet of game.bullets)atBoardY((bullet.lane+.5)*ROW,()=>{if(bullet.kind==='pelo'){drawSheetFrame(ctx,sprites.projetil_bola_pelo,Math.floor(bullet.t*16)%4,bullet.x,bullet.y,48,48,{shadow:false,center:true});}else if(bullet.kind==='soco'){roundRect(bullet.x-12,bullet.y-8,24,16,6,'#edc79d');line(bullet.x+1,bullet.y-6,bullet.x+1,bullet.y+4,'#a37050',2);}else if(bullet.kind==='beam'){ctx.save();ctx.shadowColor='#69ff7d';ctx.shadowBlur=12;line(bullet.x-35,bullet.y,bullet.x+12,bullet.y,'#43e65f',8);line(bullet.x-35,bullet.y,bullet.x+12,bullet.y,'#e1ffd9',3);ctx.restore();}else if(bullet.kind==='nota'){desenharSprite(sprites.nota,4,1,Math.floor(bullet.t*10)%4,bullet.x,bullet.y,44,44,false);}else desenharSprite(bullet.kind==='fire'?sprites.fire:sprites.grain,2,2,Math.floor(game.time*10)%4,bullet.x,bullet.y,bullet.kind==='explosive'?64:bullet.kind==='fire'?44:32,bullet.kind==='explosive'?40:24,false);});
