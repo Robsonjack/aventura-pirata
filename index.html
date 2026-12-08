@@ -278,6 +278,7 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-
 .overlay.precombate .baralho{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .overlay.precombate .pick,.overlay.precombate.compacto .pick{position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:78px auto;align-items:start;gap:3px;padding:5px;border-color:#ad874b;background:linear-gradient(#364b46,#20312e);color:#fff0cc;text-align:center;box-shadow:0 3px 7px #0005}
 .overlay.precombate .pick[aria-pressed="true"]{background:linear-gradient(#53674a,#2c453b);border-color:#ffdb83;box-shadow:inset 0 0 0 1px #ffdb83,0 0 10px #e5af4a42}
+.overlay.precombate .pick.teste-liberada:not([aria-pressed="true"]){border-color:#e9bd66;box-shadow:0 0 8px #e5af4a55}
 .overlay.precombate .pick:disabled{opacity:.62}
 .overlay.precombate .pick-icon,.overlay.precombate.compacto .pick-icon{width:100%;height:100%;background-color:transparent;background-size:contain;border:0;align-self:stretch}
 .overlay.precombate .pick-nome{white-space:normal;overflow:visible;overflow-wrap:anywhere;font-size:12px;line-height:1.12}
@@ -507,7 +508,7 @@ const TEMPO_CARNE=10,CARNE_PISCA=2.5;
 const controle={velocidade:1,pausado:false};
 // Progresso: currentArc, currentStage e unlockedCards; dados antigos (desbloqueados) são convertidos.
 function fasesDesbloqueadasDe(p){return Math.min(TOTAL_FASES,Math.max(1,((p.currentArc||1)-1)*10+(p.currentStage||1)));}
-function cartasDesbloqueadasDe(p){const fase=fasesDesbloqueadasDe(p),salvas=new Set(Array.isArray(p.unlockedCards)?p.unlockedCards:[]);return Object.keys(DESBLOQUEIO_CARTAS).filter(tipo=>DESBLOQUEIO_CARTAS[tipo]<=fase||salvas.has(tipo));}
+function cartasDesbloqueadasDe(p){const fase=fasesDesbloqueadasDe(p),salvas=Array.isArray(p.unlockedCards)?p.unlockedCards:[];return [...new Set([...salvas.filter(tipo=>ALIADOS.includes(tipo)),...Object.keys(DESBLOQUEIO_CARTAS).filter(tipo=>DESBLOQUEIO_CARTAS[tipo]<=fase)])];}
 function lerProgresso(){
   let dados={},existente=false;try{const salvo=localStorage.getItem(CHAVE_PROGRESSO);existente=salvo!==null;dados=JSON.parse(salvo)||{};}catch(erro){dados={};}
   if(!dados.currentArc)dados={...dados,currentArc:Math.min(5,dados.desbloqueados||1),currentStage:1};
@@ -953,17 +954,18 @@ function newGame(fase=1){
   game.obstaculos=[];
   game.cooldowns.nami=0;
   game.berriesVoando=[];game.armamento=0;game.pulsoRei=0;
-  game.cooldowns.barrier=recargaCarta('barrier');game.cooldowns.zoro=recargaCarta('zoro');const config=configFase(fase);if(config.planejamento){game.carne=config.arco>=4?2000:1500;game.baralho=game.baralho.filter(tipo=>tipo!=='chopper');if(!game.baralho.length&&cartaLiberada('capitao'))game.baralho=['capitao'];}game.carne+=reservaExtra();
+  game.cooldowns.barrier=recargaCarta('barrier');game.cooldowns.zoro=recargaCarta('zoro');const config=configFase(fase);if(config.planejamento)game.carne=config.arco>=4?2000:1500;game.baralho=completarBaralho(fase,game.baralho);game.carne+=reservaExtra();
   montarTabuleiro();
   prepararFase();
 }
 function mostrarIntroFase(){ui.stageIntro.hidden=false;ui.stageIntro.textContent=`FASE ${rotuloFase(game.stage)} · ${campaign[campaignIndex(game.stage)].name} · ${DIFICULDADES[dificuldade].nome}`;}
 function beginStage(){
   const planejamento=configFase(game.stage).planejamento;game.state=planejamento?'planning':'opening';game.abertura=0;game.stageStartScore=game.score; game.skyTimer=INTERVALO_CEU_CARNE; game.waveNotice=0; game.introTimer=0; ui.waveAlert.hidden=true; ui.bossBar.hidden=true;
+  game.baralho=completarBaralho(game.stage,game.baralho);
   for(const planta of game.plants)if(planta.prePosicionada)planta.hp=planta.maxHp=Math.round(units[planta.type].hp*multiplicadorCarta(planta.type));
   ui.stageIntro.hidden=true;
   game.enemies=[]; game.bullets=[];game.enemyShots=[]; game.carnes=[];game.haki=0;game.carnesDouradas=[];game.douradasGeradas.clear();game.ondasFogo=[];game.hover=null;game.selectedCapitao=null;game.pointerInteraction=null;game.effects=[];game.particulas=[];game.falas=[];game.bau=null;
-  if(planejamento)for(const tipo of Object.keys(game.cooldowns))game.cooldowns[tipo]=0;
+  if(planejamento||progresso.modoTeste)for(const tipo of Object.keys(game.cooldowns))game.cooldowns[tipo]=0;
   aplicarBaralho();controle.pausado=false;pre.veu.hidden=true;ui.overlay.classList.remove('precombate');
   updateUI(); ui.overlay.hidden=true;
 }
@@ -1005,8 +1007,15 @@ function esmagarComArmamento(point){const anterior=game.armamentoUltimo||point,d
 function ativarVento(lane,col){if(!gastarBerries(CUSTO_PODER.vento))return false;for(const enemy of game.enemies){const coluna=Math.floor((enemy.x-LEFT)/CELL);if(enemy.hp>0&&Math.abs(enemy.lane-lane)<=1&&Math.abs(coluna-col)<=1){enemy.expulso={tempo:0};enemy.paraquedas=0;enemy.action=null;}}game.effects.push({x:LEFT+(col+.5)*CELL,y:(lane+.5)*ROW,life:.8});SFX.tornado();return true;}
 function fasesDesbloqueadas(){return fasesDesbloqueadasDe(progresso);}
 function cartaLiberada(tipo){return cartasDesbloqueadasDe(progresso).includes(tipo);}
-function baralhoSalvo(){const salvo=(progresso.baralho||[]).filter(tipo=>ALIADOS.includes(tipo)&&cartaLiberada(tipo)).slice(0,limiteBaralho());return salvo.length?salvo:ALIADOS.filter(cartaLiberada).slice(0,limiteBaralho());}
-function aplicarBaralho(){cards.forEach(card=>{const tipo=card.dataset.unit;card.hidden=game.esteira.ativa||!cartaLiberada(tipo)||!game.baralho.includes(tipo);});}
+function cartaPermitidaNaFase(tipo,fase){return cartaLiberada(tipo)&&(progresso.modoTeste||tipo!=='chopper'||!configFase(fase).planejamento);}
+function completarBaralho(fase,selecionadas=[]){
+  const disponiveis=cartasDesbloqueadasDe(progresso).filter(tipo=>cartaPermitidaNaFase(tipo,fase));
+  const escolhidas=[...new Set(selecionadas.filter(tipo=>disponiveis.includes(tipo)))].slice(0,limiteBaralho());
+  for(const tipo of disponiveis){if(escolhidas.length>=6)break;if(!escolhidas.includes(tipo))escolhidas.push(tipo);}
+  return escolhidas;
+}
+function baralhoSalvo(){return Array.isArray(progresso.baralho)?progresso.baralho:[];}
+function aplicarBaralho(){cards.forEach(card=>{const posicao=game.baralho.indexOf(card.dataset.unit);card.hidden=game.esteira.ativa||posicao<0;card.style.order=posicao;});}
 function pontoDeTela(event){const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*SCENE_W/rect.width,y:(event.clientY-rect.top)*SCENE_H/rect.height};}
 function coletarCarneEm(point){for(let index=game.carnesDouradas.length-1;index>=0;index--){const carne=game.carnesDouradas[index];if(game.haki<capacidadeHaki()&&Math.hypot(point.x-carne.x,point.y-carne.y)<30){game.carnesDouradas.splice(index,1);game.haki++;SFX.collectMeat();updateUI();return true;}}for(let index=game.carnes.length-1;index>=0;index--){const carne=game.carnes[index];if(!carne.decorativa&&Math.hypot(point.x-carne.x,point.y-carne.y)<30){game.carnes.splice(index,1);game.carne+=carne.valor||25;SFX.collectMeat();updateUI();return true;}}return false;}
 function removerAliado(planta){if(planta.endangered){lose('UM ALIADO PROTEGIDO FOI DERROTADO!');return;}const reembolso=game.state==='planning'?units[planta.type].cost:planta.hp>planta.maxHp*.8&&!game.esteira.ativa?Math.floor(units[planta.type].cost/2):0;game.carne+=reembolso;game.plants.splice(game.plants.indexOf(planta),1);game.selectedCapitao=null;game.effects.push({x:planta.x,y:planta.y,life:.8});SFX.shovel();updateUI();}
@@ -1040,7 +1049,7 @@ function atualizarPrecombate(){
   if(!pre.cenarios.childElementCount){const mapa=document.createElement('button');mapa.type='button';mapa.textContent='🗺 Escolher outra fase';mapa.addEventListener('click',abrirMenu);pre.cenarios.append(mapa);}
   pre.baralho.replaceChildren(...ALIADOS.map(tipo=>{
     const cartao=cards.find(card=>card.dataset.unit===tipo),origem=cartao.querySelector('.card-icon'),noBaralho=game.baralho.includes(tipo),liberada=cartaLiberada(tipo),botao=document.createElement('button'),icone=document.createElement('span'),texto=document.createElement('span'),nome=document.createElement('span'),custo=document.createElement('span');
-    botao.type='button';botao.className='pick';botao.disabled=!liberada||(tipo==='chopper'&&configFase(game.stage).planejamento)||(!noBaralho&&game.baralho.length>=limiteBaralho());botao.setAttribute('aria-pressed',String(noBaralho));
+    botao.type='button';botao.className='pick';botao.classList.toggle('teste-liberada',!!progresso.modoTeste&&liberada);botao.disabled=!cartaPermitidaNaFase(tipo,game.stage)||(!progresso.modoTeste&&!noBaralho&&game.baralho.length>=limiteBaralho());botao.setAttribute('aria-pressed',String(noBaralho));
     icone.className='pick-icon';icone.style.backgroundImage=origem.style.backgroundImage;icone.textContent=origem.textContent;
     texto.className='pick-texto';nome.className='pick-nome';nome.textContent=tipo==='capitao'?'Capitão':CARTAS_INFO[tipo].nome;
     const funcao=document.createElement('span'),[simbolo,rotulo]=funcoes[tipo];funcao.className='pick-funcao';funcao.textContent=simbolo;funcao.title=rotulo;funcao.setAttribute('aria-hidden','true');
@@ -1048,7 +1057,7 @@ function atualizarPrecombate(){
     botao.title=`${nome.textContent} · ${rotulo}${liberada?'':' · Bloqueado'}`;botao.setAttribute('aria-label',`${botao.title}, ${units[tipo].cost} Carne`);
     botao.append(icone,texto,funcao,custo);botao.addEventListener('click',()=>alternarAliado(tipo));return botao;}));
   pre.baralhoInfo.textContent=game.baralho.length?`Aliados escolhidos: ${game.baralho.length} de ${limiteBaralho()}`:'Escolha pelo menos 1 aliado.';
-  ui.dialogButton.disabled=game.baralho.length===0;
+  ui.dialogButton.disabled=!cartasDesbloqueadasDe(progresso).some(tipo=>cartaPermitidaNaFase(tipo,game.stage));
   atualizarPrevia();aplicarBaralho();updateUI();
 }
 function mostrarPreCombate(){
@@ -1066,17 +1075,17 @@ function escolherFase(fase){
   const baralho=game?[...game.baralho]:[],pontos=game?game.score:0;
   newGame(fase);
   game.score=pontos;
-  const escolhido=baralho.filter(tipo=>cartaLiberada(tipo)&&!(configFase(fase).planejamento&&tipo==='chopper'));if(escolhido.length)game.baralho=escolhido.slice(0,limiteBaralho());
+  game.baralho=completarBaralho(fase,baralho.length?baralho:game.baralho);
   mostrarPreCombate();
 }
-function alternarAliado(tipo){if(!cartaLiberada(tipo)||(tipo==='chopper'&&configFase(game.stage).planejamento))return;if(game.baralho.includes(tipo))game.baralho=game.baralho.filter(item=>item!==tipo);else if(game.baralho.length<limiteBaralho())game.baralho=[...game.baralho,tipo];else return;audio.play('select');atualizarPrecombate();}
+function alternarAliado(tipo){if(!cartaPermitidaNaFase(tipo,game.stage))return;if(game.baralho.includes(tipo))game.baralho=game.baralho.filter(item=>item!==tipo);else if(game.baralho.length<limiteBaralho())game.baralho=[...game.baralho,tipo];else if(progresso.modoTeste)game.baralho=[...game.baralho.slice(1),tipo];else return;audio.play('select');atualizarPrecombate();}
 const FALAS_CHOPPER={1:['Os marinheiros estão chegando! Vamos proteger o navio juntos.','Quando encontrar Carne Dourada, use-a em um aliado para liberar seu poder máximo!'],5:['Olha só! Os marinheiros estão vindo em bandos!','As cartas da esteira são grátis. Use a Carne Dourada para virar a batalha!'],11:['Chegamos a Alabasta! Prepare a tripulação para defender o pátio.'],21:['Estamos em Skypiea! Podemos lutar diretamente sobre o pátio das nuvens.'],31:['Chegamos a Marineford! Fique de olho nos inimigos.'],41:['Chegamos a Wano! Prepare nossos aliados para a batalha.']};
 let dialogoAtual=null;
 function mostrarDialogoChopper(falas,aoTerminar){dialogoAtual={falas,indice:0,aoTerminar};const dialogo=document.getElementById('dialogoChopper');document.getElementById('dialogoTexto').textContent=falas[0];dialogo.hidden=false;dialogo.focus();}
 function avancarDialogoChopper(){if(!dialogoAtual)return;dialogoAtual.indice++;if(dialogoAtual.indice<dialogoAtual.falas.length){document.getElementById('dialogoTexto').textContent=dialogoAtual.falas[dialogoAtual.indice];return;}const terminar=dialogoAtual.aoTerminar;dialogoAtual=null;document.getElementById('dialogoChopper').hidden=true;terminar();}
 document.getElementById('dialogoChopper').addEventListener('click',avancarDialogoChopper);
 document.getElementById('dialogoChopper').addEventListener('keydown',evento=>{if(evento.key==='Enter'||evento.key===' '){evento.preventDefault();evento.stopPropagation();avancarDialogoChopper();}});
-function iniciarFase(){if(!game.baralho.length)return;salvarProgresso({baralho:[...game.baralho]});const falas=FALAS_CHOPPER[game.stage];if(falas){ui.overlay.hidden=true;mostrarDialogoChopper(falas,beginStage);}else beginStage();}
+function iniciarFase(){game.baralho=completarBaralho(game.stage,game.baralho);if(!game.baralho.length)return;salvarProgresso({baralho:[...game.baralho]});const falas=FALAS_CHOPPER[game.stage];if(falas){ui.overlay.hidden=true;mostrarDialogoChopper(falas,beginStage);}else beginStage();}
 function abrirMenu(){if(game&&['playing','opening','planning'].includes(game.state))return;ui.overlay.hidden=true;cam.menu.hidden=false;renderMenu();}
 function fecharMenu(){cam.menu.hidden=true;if(game&&game.state==='ready')mostrarPreCombate();else if(game&&game.state==='won')ui.overlay.hidden=false;}
 function renderMenu(){
@@ -1103,7 +1112,11 @@ function renderTreinamento(){
 document.getElementById('abaCampanha').addEventListener('click',()=>selecionarAbaMenu('campanha'));
 document.getElementById('abaTreino').addEventListener('click',()=>selecionarAbaMenu('treino'));
 abaNavio.addEventListener('click',()=>selecionarAbaMenu('navio'));
-function desbloquearTudo(){salvarProgresso({currentArc:5,currentStage:10});renderMenu();}
+function desbloquearTudo(){
+  salvarProgresso({currentArc:arcoDe(TOTAL_FASES),currentStage:subFaseDe(TOTAL_FASES),unlockedCards:['chopper','capitao','barrier','usopp','sanji','zoro','brook','nami','franky'],modoTeste:true});
+  if(game){game.esteira.ativa=false;game.baralho=completarBaralho(game.stage,game.baralho);atualizarPrecombate();}
+  renderMenu();
+}
 function completarFase(){
   if(game.recompensaPaga)return;game.recompensaPaga=true;
   const fase=game.stage,antes=fasesDesbloqueadas(),novasAntes=new Set(cartasDesbloqueadasDe(progresso)),novo=Math.min(TOTAL_FASES,Math.max(antes,fase+1));
@@ -1125,7 +1138,7 @@ function montarTabuleiro(){
   LANES=arco.rows.length-1;ROW=H/LANES;
   game.navios=Array.from({length:LANES},(_,lane)=>({lane,x:LEFT-CELL*.58,state:'ready'}));
   game.fumaca=Array.from({length:LANES},()=>Array(COLS).fill(0));
-  game.esteira={ativa:config.esteira,cartas:[],timer:0};
+  game.esteira={ativa:config.esteira&&!progresso.modoTeste,cartas:[],timer:0};
   for(const unidade of config.prePlacedUnits){const planta=criarAliado(unidade.type,unidade.col,unidade.lane,unidade.endangered);planta.prePosicionada=true;game.plants.push(planta);}
   if([6,14,22,35,44].includes(game.stage)){const sorteio=semente(game.stage*7919),candidatas=[];for(let lane=0;lane<LANES;lane++)for(let col=3;col<=7;col++)if(!game.plants.some(planta=>planta.lane===lane&&planta.col===col))candidatas.push({lane,col});for(let indice=candidatas.length-1;indice>0;indice--){const outro=Math.floor(sorteio()*(indice+1));[candidatas[indice],candidatas[outro]]=[candidatas[outro],candidatas[indice]];}const quantidade=4+Math.floor(sorteio()*5);game.obstaculos=candidatas.slice(0,quantidade).map(({lane,col},indice)=>({obstaculo:true,lane,col,x:LEFT+(col+.5)*CELL,y:(lane+.5)*ROW,hp:600,maxHp:600,brilhante:indice%3===0,recompensa:indice%2===0?'carne':'haki',flash:0}));}
   if(arco.regras.pilares){const rnd=semente(game.stage*31+7),ordem=[...Array(LANES).keys()].sort(()=>rnd()-.5),quantidade=3+Math.floor(rnd()*3);for(const lane of ordem.slice(0,quantidade)){const col=6+Math.floor(rnd()*3);game.plants.push({type:'pilar',pilar:true,lane,col,x:LEFT+(col+.5)*CELL,y:(lane+.5)*ROW,hp:1400,maxHp:1400,timer:0,flash:0});}}
@@ -1235,12 +1248,12 @@ document.querySelectorAll('[data-dificuldade]').forEach(botao=>{
 });
 ui.sound.addEventListener('click',()=>{audio.enabled=!audio.enabled; ui.sound.textContent=audio.enabled?'🔊':'🔇'; ui.sound.title=audio.enabled?'Desativar som':'Ativar som';ui.sound.setAttribute('aria-label',ui.sound.title);if(audio.enabled) audio.play('select');});
 ui.sfx.addEventListener('click',()=>{SFX.enabled=!SFX.enabled;ui.sfx.textContent=SFX.enabled?'SFX: ON':'SFX: OFF';ui.sfx.classList.toggle('off',!SFX.enabled);ui.sfx.setAttribute('aria-pressed',String(SFX.enabled));ui.sfx.title=SFX.enabled?'Desativar efeitos sonoros':'Ativar efeitos sonoros';ui.sfx.setAttribute('aria-label',ui.sfx.title);if(SFX.enabled)audio.play('select');});
-cards.forEach(card=>card.addEventListener('click',()=>{if(!game||!['playing','planning'].includes(game.state))return; const type=card.dataset.unit; if((configFase(game.stage).planejamento&&type==='chopper')||game.carne<units[type].cost||game.cooldowns[type]>0)return;game.selectedCapitao=null;game.selected=game.selected===type?null:type;audio.play('select');updateUI();}));
+cards.forEach(card=>card.addEventListener('click',()=>{if(!game||!['playing','planning'].includes(game.state))return; const type=card.dataset.unit; if(!cartaPermitidaNaFase(type,game.stage)||game.carne<units[type].cost||game.cooldowns[type]>0)return;game.selectedCapitao=null;game.selected=game.selected===type?null:type;audio.play('select');updateUI();}));
 document.querySelectorAll('.poder-emergencia').forEach(botao=>botao.addEventListener('click',()=>ativarPoder(botao.dataset.poder)));
 document.querySelectorAll('.haki-slot').forEach(slot=>slot.addEventListener('click',()=>{if(!game||game.state!=='playing'||!game.haki)return;game.selected=game.selected==='haki'?null:'haki';game.selectedCapitao=null;updateUI();}));
 let arrasteHud=null,ignorarCliqueHud=null;
 function habilitarArraste(elemento,tipo,indiceEsteira=null){
-  elemento.addEventListener('pointerdown',evento=>{if(!game||!['playing','planning'].includes(game.state)||controle.pausado||(configFase(game.stage).planejamento&&tipo==='chopper')||(tipo==='poderVento'?game.state!=='playing'||(progresso.totalBerries||0)<CUSTO_PODER.vento:tipo==='haki'?!game.haki:indiceEsteira===null&&(game.carne<units[tipo].cost||game.cooldowns[tipo]>0)))return;arrasteHud={elemento,tipo,indiceEsteira,id:evento.pointerId,x:evento.clientX,y:evento.clientY,ativo:false};});
+  elemento.addEventListener('pointerdown',evento=>{if(!game||!['playing','planning'].includes(game.state)||controle.pausado||(units[tipo]&&!cartaPermitidaNaFase(tipo,game.stage))||(tipo==='poderVento'?game.state!=='playing'||(progresso.totalBerries||0)<CUSTO_PODER.vento:tipo==='haki'?!game.haki:indiceEsteira===null&&(game.carne<units[tipo].cost||game.cooldowns[tipo]>0)))return;arrasteHud={elemento,tipo,indiceEsteira,id:evento.pointerId,x:evento.clientX,y:evento.clientY,ativo:false};});
   elemento.addEventListener('click',evento=>{if(ignorarCliqueHud===elemento){evento.preventDefault();evento.stopImmediatePropagation();ignorarCliqueHud=null;}},true);
 }
 cards.forEach(card=>habilitarArraste(card,card.dataset.unit));document.querySelectorAll('.haki-slot').forEach(slot=>habilitarArraste(slot,'haki'));
@@ -1278,7 +1291,7 @@ function pressionarNoCampo(cliente,id){
   const franky=type==='franky',reparo=franky&&existing&&existing.armadura&&existing.armadura.hp<existing.armadura.maxHp;
   if(franky?!(existing&&FRANKY_ALVOS.includes(existing.type)&&(!existing.armadura||reparo)):existing)return;
   if(game.zoros.some(zoro=>zoro.lane===lane&&zoro.col===col))return;
-  if((configFase(game.stage).planejamento&&type==='chopper')||game.carne<custo||(!esteira&&game.cooldowns[type]>0))return;
+  if(!cartaPermitidaNaFase(type,game.stage)||game.carne<custo||(!esteira&&game.cooldowns[type]>0))return;
   game.carne-=custo;if(!esteira&&game.state!=='planning')game.cooldowns[type]=recargaCarta(type);game.selected=null;consumirCarta();
   if(type==='zoro'){spawnZoro(lane,col);updateUI();return;}
   if(franky){if(existing.armadura)Object.assign(existing.armadura,{hp:existing.armadura.maxHp,flash:0,construir:1.6});else{const hp=Math.round(units.franky.armadura*multiplicadorCarta('franky'));existing.armadura={hp,maxHp:hp,flash:0,construir:1.6};}Object.assign(existing.armadura,{type:'franky',x:existing.x,lane:existing.lane});falar(existing.armadura,true);audio.play('plant');updateUI();return;}
