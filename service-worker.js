@@ -1,4 +1,4 @@
-const VERSAO = 'aventura-pirata-v3';
+const VERSAO = 'aventura-pirata-v8';
 // Ao alterar arquivos já cacheados, aumente VERSAO; arquivos novos entram em ARQUIVOS.
 const ARQUIVOS = [
   './index.html',
@@ -10,18 +10,21 @@ const ARQUIVOS = [
   'caesar_andar.png',
   'caesar_bater.png',
   'caesar_morrer.png',
+  'canhao_emergencia.png',
+  'carne_dourada.png',
   'carne_item.png.png',
-  'cenario_fase1.png.jpg',
-  'cenario_fase2.png.jpg',
-  'cenario_fase3.png.jpg',
-  'cenario_fase4.png.png',
-  'cenario_fase5.png.png',
+  'cenario_fase1.png',
+  'cenario_fase2.png',
+  'cenario_fase3.png',
+  'cenario_fase4.png',
+  'cenario_fase5.png',
   'chefe_andar.png.png',
   'chefe_bater.png.png',
   'chefe_morrer.png.png',
   'chopper_atacar.png.png',
   'chopper_morrer.png.png',
   'chopper_produzir.png.png',
+  'chopper_retrato.png',
   'cortador.png.png',
   'espantalho.png.png',
   'fazendeiro_lv1.png.png',
@@ -50,6 +53,9 @@ const ARQUIVOS = [
   'marinheiro3_morrer.png.png',
   'milho_item.png.png',
   'navio_sunny.png.png',
+  'nami_choque.png',
+  'obstaculo_caixote.png',
+  'pacote_carta_vitoria.png',
   'projetil_bola_pelo.png.png',
   'projetil_facas.png.png',
   'projetil_fogo.png.png',
@@ -221,12 +227,14 @@ self.addEventListener('fetch', evento => {
 
 async function redeNaPrimeiro(pedido) {
   const cache = await caches.open(VERSAO);
+  const url = new URL(pedido.url), raiz = new URL(self.registration.scope), inicio = new URL('index.html', raiz);
+  const chave = url.pathname === raiz.pathname || url.pathname === inicio.pathname ? inicio.href : pedido.url;
   try {
     const resposta = await fetch(pedido);
-    if (resposta.ok) cache.put(pedido.url, resposta.clone());
+    if (resposta.ok) await cache.put(chave, resposta.clone());
     return resposta;
   } catch (erro) {
-    const salva = await cache.match(pedido.url, { ignoreSearch: true });
+    const salva = await cache.match(chave, { ignoreSearch: true });
     if (salva) return salva;
     if (pedido.mode === 'navigate') return cache.match('./index.html');
     throw erro;
