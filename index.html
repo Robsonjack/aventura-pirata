@@ -342,7 +342,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   <div class="stagebar"><span class="stage-label" id="stage">FASE 01</span><span class="stage-name" id="stageName">Ilha East Blue</span><div class="progress-track" role="progressbar" aria-label="Progresso da fase" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><div class="progress-fill" id="progressFill"></div></div><span class="stage-status" id="status">A marinha está chegando!</span></div>
   <div class="palco" id="palco">
   <div class="field-shell" id="fieldShell">
-    <canvas id="game" width="1200" height="650" aria-label="Tabuleiro com cinco linhas e nove colunas"></canvas>
+    <canvas id="game" width="1200" height="650" aria-label="Tabuleiro com cinco linhas e oito colunas"></canvas>
     <div class="wave-alert" id="waveAlert" role="status" aria-live="polite" hidden>Uma grande onda está chegando!</div>
     <div class="boss-bar" id="bossBar" hidden><span id="bossName">CAPITÃO PALHAÇO</span><div class="boss-track" id="bossHealth" role="progressbar" aria-label="Vida do chefe" aria-valuemin="0" aria-valuemax="1600" aria-valuenow="1600"><div class="boss-fill" id="bossFill"></div></div></div>
     <div class="stage-intro" id="stageIntro" role="status" aria-live="polite" hidden></div>
@@ -375,7 +375,7 @@ const canvas = document.getElementById('game');
 let ctx = null;
 const ui = Object.fromEntries(['carne','score','stage','stageName','stageIntro','status','progress','progressFill','loadingProgress','loadingFill','overlay','dialogIcon','dialogEyebrow','dialogTitle','dialogText','dialogButton','sound','shovel','waveAlert','bossBar','bossName','bossHealth','bossFill','dificuldades','sfx'].map(id => [id, document.getElementById(id)]));
 const cards = [...document.querySelectorAll('.unit-card')];
-const H = 475, LARGURA_BASE = 1200, SCENE_H = 650, OFFSET_Y = 127, COLS = 9;
+const H = 475, LARGURA_BASE = 1200, SCENE_H = 650, OFFSET_Y = 127, COLS = 8;
 const GRID={x:.255,y:.22,width:.685,height:.59};
 let W=1050,LEFT=LARGURA_BASE*GRID.x,RIGHT=LARGURA_BASE*(GRID.x+GRID.width),CELL=(RIGHT-LEFT)/COLS;
 let SCENE_W = LARGURA_BASE;
@@ -384,7 +384,7 @@ let LANES = 5, ROW = H / LANES;
 const TOTAL_FASES = 50;
 const arcoDe=s=>Math.floor((s-1)/10)+1, subFaseDe=s=>(s-1)%10+1, rotuloFase=s=>`${arcoDe(s)}-${subFaseDe(s)}`;
 const campaign=[
-  {name:'East Blue',periodo:'Dia',piso:[.299,.814,.284,.815],linhas:[.208,.329,.451,.574,.699,.823],regras:{carneCeu:true}},
+  {name:'East Blue',periodo:'Dia',piso:[.299,.831,.284,.831],linhas:[.208,.329,.451,.574,.699,.823],regras:{carneCeu:true}},
   {name:'Alabasta',periodo:'Noite',piso:[.298,.753,.232,.816],linhas:[.324,.409,.502,.601,.709,.825],regras:{carneCeu:false}},
   {name:'Skypiea',periodo:'Nuvens',piso:[.316,.875,.286,.899],linhas:[.267,.385,.505,.625,.751,.881],canhoesNaArte:true,regras:{carneCeu:true}},
   {name:'Marineford',periodo:'Fortaleza',piso:[.304,.739,.215,.801],linhas:[.375,.470,.570,.677,.790,.906],regras:{carneCeu:true}},
@@ -405,7 +405,7 @@ function naFileira(y,base,callback){
 }
 function alturaProjetada(y){return cameraCampo.y+y*cameraCampo.escala;}
 function atBoardY(y,callback){naFileira(y,alturaProjetada(screenY(y)),callback);}
-function figuraNaFileira(lane){const rows=campaign[campaignIndex(game.stage)].rows,cellHeight=(rows[lane+1]-rows[lane])*cameraCampo.escala;return {altura:cellHeight*.86,base:alturaProjetada(rows[lane])+cellHeight*.85};}
+function figuraNaFileira(lane){const rows=campaign[campaignIndex(game.stage)].rows,cellHeight=(rows[lane+1]-rows[lane])*cameraCampo.escala;return {altura:cellHeight*.86,base:alturaProjetada(rows[lane])+cellHeight*.85,deslocamentoCentro:-cellHeight*.35};}
 function efeitoFigura(entidade,estado){
   if(entidade.dying||entidade.dead){
     const anim=entidade.anim,dur=anim?.dur||1;
@@ -447,7 +447,7 @@ const inimigos = {
   smoker:{hp:120,tempoCelula:2.5,score:100},
   caesar:{hp:340,tempoCelula:1.8,score:300,subterraneo:true}
 };
-let ARTILHEIRO_PARA_X=LEFT+8*CELL;
+let ARTILHEIRO_PARA_X=LEFT+(COLS-1)*CELL;
 // pirata_lvN é o Capitão Pirata no nível N; marinheiro1-3 são Lutador, Espadachim e Artilheiro.
 const CHARACTER_QUOTES={
   pirata_lv1:["Eu vou ser o Rei dos Piratas!","Gomu Gomu no... Pistola!","Cadê a carne?!"],
@@ -832,7 +832,7 @@ function buildNewSprites(S){
   const novos={};
   if(S.brook_atacar&&S.brook_morrer){const n=S.brook_atacar.cols*S.brook_atacar.rows,meio=Math.ceil(n/2);novos.brook=plantaComEstados({idle:{sheet:S.brook_atacar,frames:faixa(0,meio),loop:true,fps:6},attack:{sheet:S.brook_atacar,frames:faixa(meio,n),dur:.9,impact:2},die:{sheet:S.brook_morrer,frames:todos(S.brook_morrer),dur:1.2}});}
   if(S.sanji_atacar&&S.sanji_morrer){const n=S.sanji_atacar.cols*S.sanji_atacar.rows,meio=Math.ceil(n/3);novos.sanji=plantaComEstados({idle:{sheet:S.sanji_atacar,frames:faixa(0,meio),loop:true,fps:6},attack:{sheet:S.sanji_atacar,frames:faixa(meio,n),dur:.9,impact:Math.floor((n-meio)/2)},die:{sheet:S.sanji_morrer,frames:todos(S.sanji_morrer),dur:1}});}
-  if(S.usopp_morrer){const armadilha=S.usopp_armadilha||S.usopp_morrer;novos.usopp=plantaComEstados({idle:{sheet:armadilha,frames:[0],loop:true},preparar:{sheet:armadilha,frames:S.usopp_armadilha?[0,1,2,2]:[0],dur:units.usopp.armacao},pronto:{sheet:armadilha,frames:[0],loop:true},die:{sheet:S.usopp_morrer,frames:todos(S.usopp_morrer),dur:.8}});}
+  if(S.usopp_morrer){const armadilha=S.usopp_armadilha||S.usopp_morrer;novos.usopp=plantaComEstados({idle:{sheet:armadilha,frames:[0],loop:true},preparar:{sheet:armadilha,frames:S.usopp_armadilha?[0,1,2,3,4]:[0],dur:units.usopp.armacao},pronto:{sheet:armadilha,frames:S.usopp_armadilha?[4]:[0],loop:true},die:{sheet:S.usopp_morrer,frames:todos(S.usopp_morrer),dur:.8}});}
   if(S.armadura_franky)novos.armadura=S.armadura_franky;
   if(S.franky_construir)novos.frankyConstruir=S.franky_construir;
   if(S.franky_morrer)novos.frankyMorrer=S.franky_morrer;
@@ -1141,14 +1141,14 @@ function semente(valor){let s=(valor%2147483647)||1;return()=>(s=(s*16807)%21474
 // Monta o tabuleiro da fase: fileiras, navios, pilares (Arco 2) e estado da esteira e da fumaça.
 function montarTabuleiro(){
   const arco=campaign[campaignIndex(game.stage)],config=configFase(game.stage);
-  LEFT=arco.left;RIGHT=arco.right;CELL=(RIGHT-LEFT)/COLS;W=RIGHT+30;ARTILHEIRO_PARA_X=LEFT+8*CELL;
+  LEFT=arco.left;RIGHT=arco.right;CELL=(RIGHT-LEFT)/COLS;W=RIGHT+30;ARTILHEIRO_PARA_X=LEFT+(COLS-1)*CELL;
   LANES=arco.rows.length-1;ROW=H/LANES;
   game.navios=Array.from({length:LANES},(_,lane)=>({lane,x:LEFT-CELL*.55,state:'ready'}));
   game.fumaca=Array.from({length:LANES},()=>Array(COLS).fill(0));
   game.esteira={ativa:config.esteira&&!progresso.modoTeste,cartas:[],timer:0};
   for(const unidade of config.prePlacedUnits){const planta=criarAliado(unidade.type,unidade.col,unidade.lane,unidade.endangered);planta.prePosicionada=true;game.plants.push(planta);}
   if([6,14,22,35,44].includes(game.stage)){const sorteio=semente(game.stage*7919),candidatas=[];for(let lane=0;lane<LANES;lane++)for(let col=3;col<=7;col++)if(!game.plants.some(planta=>planta.lane===lane&&planta.col===col))candidatas.push({lane,col});for(let indice=candidatas.length-1;indice>0;indice--){const outro=Math.floor(sorteio()*(indice+1));[candidatas[indice],candidatas[outro]]=[candidatas[outro],candidatas[indice]];}const quantidade=4+Math.floor(sorteio()*5);game.obstaculos=candidatas.slice(0,quantidade).map(({lane,col},indice)=>({obstaculo:true,lane,col,x:LEFT+(col+.5)*CELL,y:(lane+.5)*ROW,hp:600,maxHp:600,brilhante:indice%3===0,recompensa:indice%2===0?'carne':'haki',flash:0}));}
-  if(arco.regras.pilares){const rnd=semente(game.stage*31+7),ordem=[...Array(LANES).keys()].sort(()=>rnd()-.5),quantidade=3+Math.floor(rnd()*3);for(const lane of ordem.slice(0,quantidade)){const col=6+Math.floor(rnd()*3);game.plants.push({type:'pilar',pilar:true,lane,col,x:LEFT+(col+.5)*CELL,y:(lane+.5)*ROW,hp:1400,maxHp:1400,timer:0,flash:0});}}
+  if(arco.regras.pilares){const rnd=semente(game.stage*31+7),ordem=[...Array(LANES).keys()].sort(()=>rnd()-.5),quantidade=3+Math.floor(rnd()*3);for(const lane of ordem.slice(0,quantidade)){const col=COLS-3+Math.floor(rnd()*3);game.plants.push({type:'pilar',pilar:true,lane,col,x:LEFT+(col+.5)*CELL,y:(lane+.5)*ROW,hp:1400,maxHp:1400,timer:0,flash:0});}}
 }
 function esteiraPool(){return game.baralho.filter(cartaLiberada);}
 function consumirCarta(){if(game.esteira.ativa&&game.selectedSlot!=null){game.esteira.cartas.splice(game.selectedSlot,1);game.selectedSlot=null;renderEsteira();}}
@@ -1229,7 +1229,7 @@ function enquadrarCampo(){
   const largura=canvas.clientWidth||1,altura=canvas.clientHeight||1,unidade=SCENE_H/altura;
   const hud=hudCampo.getBoundingClientRect(),margem=Math.min(largura*.38,hud.right+5)*unidade;
   const poderes=document.querySelector('.poderes-emergencia').getBoundingClientRect();
-  const direita=SCENE_W-Math.max(10,largura-poderes.right)*unidade,topo=44*unidade,base=poderes.top*unidade-5*unidade;
+  const direita=SCENE_W-Math.max(10,largura-poderes.right)*unidade,topo=68*unidade,base=poderes.top*unidade-5*unidade;
   const zoomCover=Math.max(SCENE_W/LARGURA_BASE,1),inicio=LEFT-83;
   const escala=Math.min(zoomCover,(direita-margem)/(RIGHT-inicio),(base-topo)/(rows[LANES]-rows[0]));
   const limitar=(valor,minimo,maximo)=>Math.max(minimo,Math.min(maximo,valor));
@@ -1781,24 +1781,10 @@ function updateArmadilha(planta,dt){
   planta.hp=0;
 }
 function desenharEstadoUsopp(planta,topo){
-  if(planta.armacao==null)return;
-  if(!planta.armado){
-    const progresso=1-planta.armacao/units.usopp.armacao;
-    roundRect(-18,topo-10,36,5,2,'#183021');
-    if(progresso>0)roundRect(-18,topo-10,36*progresso,5,2,'#77ea78');
-    return;
-  }
-  const x=CELL*.28,pulso=.65+.35*Math.cos(game.time*12);
-  ctx.save();ctx.translate(x,1);
-  ellipse(0,2,17,6,'#111a20aa');
-  ctx.beginPath();
-  for(let dente=0;dente<16;dente++){
-    const angulo=dente*Math.PI/8,raio=dente%2?9:17;
-    if(dente===0)ctx.moveTo(raio,0);else ctx.lineTo(Math.cos(angulo)*raio,Math.sin(angulo)*raio*.48);
-  }
-  ctx.closePath();ctx.fillStyle='#c8d7df';ctx.fill();ctx.strokeStyle='#405262';ctx.lineWidth=2;ctx.stroke();
-  ctx.shadowColor='#ff3426';ctx.shadowBlur=10*pulso;ellipse(0,0,4,3,pulso>.68?'#ff4937':'#a32a2a');ctx.restore();
-  ctx.save();ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#241716';ctx.strokeText('ARMADO!',x,18);ctx.fillStyle='#ffac89';ctx.fillText('ARMADO!',x,18);ctx.restore();
+  if(planta.armacao==null||planta.armado)return;
+  const progresso=1-planta.armacao/units.usopp.armacao;
+  roundRect(-18,topo-10,36,5,2,'#183021');
+  if(progresso>0)roundRect(-18,topo-10,36*progresso,5,2,'#77ea78');
 }
 function desenharExplosaoUsopp(efeito){
   const progresso=1-efeito.life/.8;
@@ -1882,25 +1868,25 @@ function desenharRachaduras(nivel){
 function desenharQuebra(planta,altura){
   const sheet=sprites.frankyMorrer,n=sheet.cols*sheet.rows,quadro=Math.min(n-1,Math.floor(planta.quebra.t/planta.quebra.dur*n));
   const progresso=planta.quebra.t/planta.quebra.dur;
-  drawSheetFrame(ctx,sheet,quadro,0,0,Infinity,altura,{base:0,grade:true,referencia:quadroParado(sprites.armadura),shadow:false,alpha:1-progresso,angulo:.35*progresso});
+  drawSheetFrame(ctx,sheet,quadro,0,figuraNaFileira(planta.lane).deslocamentoCentro,Infinity,altura,{base:0,alinharPes:true,grade:true,referencia:quadroParado(sprites.armadura),shadow:false,alpha:1-progresso,angulo:.35*progresso});
 }
 // Armadura: construção (franky_construir) nos primeiros 1,6 s; depois intacta, amassada ou quebrando, conforme o HP.
 function desenharArmadura(planta,altura){
   const armadura=planta.armadura;
   const referencia=quadroParado(sprites.armadura);
-  if(armadura.construir>0){const sheet=sprites.frankyConstruir,n=sheet.cols*sheet.rows,quadro=Math.min(n-1,Math.floor((1.6-armadura.construir)/1.6*n));drawSheetFrame(ctx,sheet,quadro,0,0,Infinity,altura,{base:0,grade:true,referencia,shadow:false});return;}
+  if(armadura.construir>0){const sheet=sprites.frankyConstruir,n=sheet.cols*sheet.rows,quadro=Math.min(n-1,Math.floor((1.6-armadura.construir)/1.6*n));drawSheetFrame(ctx,sheet,quadro,0,figuraNaFileira(planta.lane).deslocamentoCentro,Infinity,altura,{base:0,alinharPes:true,grade:true,referencia,shadow:false});return;}
   const fracao=armadura.hp/armadura.maxHp,estado=fracao>2/3?0:fracao>1/3?1:2;
-  drawSheetFrame(ctx,sprites.armadura,estado,0,0,Infinity,altura,{base:0,grade:true,referencia,shadow:false,flash:armadura.flash});
+  drawSheetFrame(ctx,sprites.armadura,estado,0,figuraNaFileira(planta.lane).deslocamentoCentro,Infinity,altura,{base:0,alinharPes:true,grade:true,referencia,shadow:false,flash:armadura.flash});
 }
 function drawPlant(plant){
   if(sprites&&sprites.capitaes){
-    const {y,type}=plant,x=plant.col==null?plant.x:centroDaColuna(plant.col),altura=figuraNaFileira(Math.floor(y/ROW)).altura;
+    const {y,type}=plant,personagem=type==='capitao'||type==='nami'||type==='franky'||['chopper','brook','sanji','usopp'].includes(type),x=plant.col==null?plant.x:centroDaColuna(plant.col),{altura,deslocamentoCentro}=figuraNaFileira(Math.floor(y/ROW));
     ctx.save();ctx.translate(x,y);
     let topY;
-    if(type==='capitao'||type==='nami'||type==='franky'||['chopper','brook','sanji','usopp'].includes(type)){
+    if(personagem){
       const sheet=type==='capitao'?plantSheet(plant):type==='franky'?sprites.armadura:sprites[type];
       const estado=sheet.states&&ensureAnim(plant,sheet).state;
-      topY=drawSheetFrame(ctx,sheet.states?.[estado]?.sheet||sheet,estado?animFrame(plant,sheet):0,0,0,Infinity,altura,{base:0,grade:true,referencia:quadroParado(sheet),flashDourado:type==='capitao',...efeitoFigura(plant,estado)});
+      topY=drawSheetFrame(ctx,sheet.states?.[estado]?.sheet||sheet,estado?animFrame(plant,sheet):0,0,deslocamentoCentro,Infinity,altura,{base:0,alinharPes:true,grade:true,referencia:quadroParado(sheet),flashDourado:type==='capitao',...efeitoFigura(plant,estado)});
     }
     else if(type==='pilar'){topY=desenharPilar(plant);}
     else{topY=drawSheetFrame(ctx,sprites.barrier,Math.min(3,Math.floor((1-Math.max(0,plant.hp)/plant.maxHp)*4)),0,0,Infinity,altura,{base:0,grade:true,referencia:quadroParado(sprites.barrier),...efeitoFigura(plant)});if(!plant.dying&&plant.hp<plant.maxHp*.5)desenharRachaduras(plant.hp<plant.maxHp*.25?2:1);}
@@ -1953,14 +1939,14 @@ function resolveEnemyImpact(enemy,kind){
 }
 function drawEnemy(enemy){
   if(sprites&&sprites.capitaes){
-    const sheet=sprites[enemy.type],x=enemy.x+(enemy.shift||0),y=enemy.lane*ROW+ROW/2,altura=figuraNaFileira(enemy.lane).altura,a=ensureAnim(enemy,sheet),st=sheet.states[a.state];
+    const sheet=sprites[enemy.type],x=enemy.x+(enemy.shift||0),y=enemy.lane*ROW+ROW/2,{altura,deslocamentoCentro}=figuraNaFileira(enemy.lane),a=ensureAnim(enemy,sheet),st=sheet.states[a.state];
     const lift=enemy.dead?0:(enemy.voando?30:0)+(enemy.paraquedas||0)/1.6*200+(enemy.expulso?Math.min(90,enemy.expulso.tempo*180):0);
     const direita=(sheet.facing==='right')===((enemy.direcao||-1)>0);
     if(enemy.subterraneo)for(let i=0;i<4;i++)ellipse(x-30+i*20+Math.sin(game.time*3+i)*4,y+18+Math.cos(game.time*2+i)*3,22,10,'#9be56b66');
     // Altura fixa em todos os estados; a largura livre evita encolher figuras largas.
     ctx.save();if(enemy.dourado&&enemy.hp>0){ctx.shadowColor='#ffe04a';ctx.shadowBlur=12+8*Math.sin(game.time*6);}
     const efeito=efeitoFigura(enemy,a.state);
-    const topY=drawSheetFrame(ctx,st.sheet,animFrame(enemy,sheet),x,y,Infinity,altura,{flip:direita?1:-1,lift,shadowScale:Math.max(.35,1-lift*.006),base:0,grade:true,referencia:quadroParado(sheet),tint:enemy.chill>0?CHILL_FILTRO:undefined,...efeito,alpha:(efeito.alpha??1)*(enemy.subterraneo?.55:1)});ctx.restore();
+    const topY=drawSheetFrame(ctx,st.sheet,animFrame(enemy,sheet),x,y+deslocamentoCentro,Infinity,altura,{flip:direita?1:-1,lift,shadowScale:Math.max(.35,1-lift*.006),base:0,alinharPes:true,grade:true,referencia:quadroParado(sheet),tint:enemy.chill>0?CHILL_FILTRO:undefined,...efeito,alpha:(efeito.alpha??1)*(enemy.subterraneo?.55:1)});ctx.restore();
     if(enemy.paraquedas>0){ctx.save();ctx.strokeStyle='#e8dfc7';ctx.lineWidth=2;line(x-22,topY-18,x-7,topY+8,'#e8dfc7',2);line(x+22,topY-18,x+7,topY+8,'#e8dfc7',2);ctx.fillStyle='#eee6cf';ctx.beginPath();ctx.ellipse(x,topY-18,26,12,0,Math.PI,0);ctx.fill();ctx.restore();}
     enemy.topoFigura=topY-y;
     if(enemy.type!=='boss'&&enemy.hp>0&&enemy.hp<enemy.maxHp){roundRect(x-22,topY-6,44,4,2,'#263b29');roundRect(x-22,topY-6,44*Math.max(0,enemy.hp/enemy.maxHp),4,2,'#edc75d');}
@@ -1978,7 +1964,7 @@ function drawEnemy(enemy){
   }
   ctx.restore();if(enemy.hp<enemy.maxHp){roundRect(x-22,y-50,44,4,2,'#263b29');roundRect(x-22,y-50,44*Math.max(0,enemy.hp/enemy.maxHp),4,2,'#edc75d');}
 }
-function drawNavio(navio){const y=(navio.lane+.5)*ROW;nosPes(y,()=>{ctx.save();ctx.translate(navio.x,y);ellipse(0,0,28,6,'rgba(0,0,0,0.35)');if(navio.state==='active')ctx.rotate(Math.sin(game.time*35)*.09);desenharImagemUnica(sprites.canhao,0,0,75,72);ctx.restore();});}
+function drawNavio(navio){const y=(navio.lane+.5)*ROW,{deslocamentoCentro}=figuraNaFileira(navio.lane);nosPes(y,()=>{ctx.save();ctx.translate(navio.x,y+deslocamentoCentro);ellipse(0,0,28,6,'rgba(0,0,0,0.35)');if(navio.state==='active')ctx.rotate(Math.sin(game.time*35)*.09);desenharImagemUnica(sprites.canhao,0,0,75,72);ctx.restore();});}
 // Projéteis inimigos: quadro em loop, centralizado no ponto do disparo; espelha só se a arte apontar para a direita.
 function drawEnemyShot(shot){
   const {sheet,facing}=sprites.shots[shot.kind],index=Math.floor(shot.t*SHOT_FPS)%(sheet.cols*sheet.rows),b=sheet.frameBounds[index];
