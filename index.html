@@ -322,7 +322,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   <section class="hud" aria-label="Recursos e unidades">
     <div class="corn-counter"><span class="corn-icon" aria-hidden="true">🍖</span><div><small>CARNE</small><strong id="carne">150</strong></div></div>
     <div class="cards" id="cards">
-      <button class="unit-card" data-unit="chopper" type="button" title="Chopper: produz carne e dispara Bola de Pelo"><span class="card-icon">🦌</span><span class="card-text"><span class="card-name">Chopper</span><span class="cost">🍖 25</span></span></button>
+      <button class="unit-card" data-unit="chopper" type="button" title="Chopper: produz carne e dispara Bola de Pelo"><span class="card-icon">🦌</span><span class="card-text"><span class="card-name">Chopper</span><span class="cost">🍖 50</span></span></button>
       <button class="unit-card" data-unit="capitao" type="button" title="Capitão Pirata Nv. 1: dispara e evolui por fusão"><span class="card-icon">⚓</span><span class="card-text"><span class="card-name">Capitão Pirata</span><span class="cost">🍖 100</span></span></button>
       <button class="unit-card" data-unit="barrier" type="button" title="Barril Pirata: barreira defensiva"><span class="card-icon">🛢️</span><span class="card-text"><span class="card-name">Barril Pirata</span><span class="cost">🍖 50</span></span></button>
       <button class="unit-card" data-unit="zoro" type="button" title="Zoro: Santoryu Ogi... Sanzen Sekai, golpe instantâneo em área 3x3"><span class="card-icon">🗡️</span><span class="card-text"><span class="card-name">Zoro</span><span class="cost">🍖 150</span></span></button>
@@ -330,7 +330,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       <button class="unit-card" data-unit="usopp" type="button" title="Usopp: arma em 3 segundos e causa 1800 de dano em área quando um inimigo entra na célula"><span class="card-icon"></span><span class="card-text"><span class="card-name">Usopp</span><span class="cost">🍖 25</span></span></button>
       <button class="unit-card" data-unit="sanji" type="button" title="Sanji: chutes de fogo que atingem as 6 casas à frente"><span class="card-icon">🔥</span><span class="card-text"><span class="card-name">Sanji</span><span class="cost">🍖 150</span></span></button>
       <button class="unit-card" data-unit="nami" type="button" title="Nami: paralisa por 10 segundos o primeiro inimigo que encostar nela"><span class="card-icon">⚡</span><span class="card-text"><span class="card-name">Nami</span><span class="cost">🍖 25</span></span></button>
-      <button class="unit-card" data-unit="franky" type="button" title="Franky: armadura de 3000 HP sobre Chopper, Barril, Brook, Sanji ou Capitão; sobre armadura danificada, restaura os 3000 HP"><span class="card-icon">🛡️</span><span class="card-text"><span class="card-name">Franky</span><span class="cost">🍖 125</span></span></button>
+      <button class="unit-card" data-unit="franky" type="button" title="Franky: dispara o Canhão Radical perfurante e empurra o inimigo"><span class="card-icon">🛡️</span><span class="card-text"><span class="card-name">Franky</span><span class="cost">🍖 200</span></span></button>
     </div>
   </section>
   <div class="haki-bar" id="hakiBar" role="group" aria-label="Carne Dourada"><button class="haki-slot" type="button" title="Usar Carne Dourada" aria-label="Carne Dourada 1">🍖</button><button class="haki-slot" type="button" title="Usar Carne Dourada" aria-label="Carne Dourada 2">🍖</button><button class="haki-slot" type="button" title="Usar Carne Dourada" aria-label="Carne Dourada 3">🍖</button><button class="haki-slot" type="button" title="Usar Carne Dourada" aria-label="Carne Dourada 4" hidden>🍖</button></div>
@@ -383,7 +383,8 @@ const cameraCampo={x:0,y:0,escala:1,zoomCover:1};
 let LANES = 5, ROW = H / LANES;
 const TOTAL_FASES = 50;
 const arcoDe=s=>Math.floor((s-1)/10)+1, subFaseDe=s=>(s-1)%10+1, rotuloFase=s=>`${arcoDe(s)}-${subFaseDe(s)}`;
-const campaign=[
+/*
+/*const campaign=[
   {name:'East Blue',periodo:'Dia',piso:[.299,.831,.284,.831],linhas:[.208,.329,.451,.574,.699,.823],regras:{carneCeu:true}},
   {name:'Alabasta',periodo:'Noite',piso:[.298,.753,.232,.816],linhas:[.324,.409,.502,.601,.709,.825],regras:{carneCeu:false}},
   {name:'Skypiea',periodo:'Nuvens',piso:[.316,.875,.286,.899],linhas:[.267,.385,.505,.625,.751,.881],canhoesNaArte:true,regras:{carneCeu:true}},
@@ -407,25 +408,22 @@ function alturaProjetada(y){return cameraCampo.y+y*cameraCampo.escala;}
 function atBoardY(y,callback){naFileira(y,alturaProjetada(screenY(y)),callback);}
 function figuraNaFileira(lane){const rows=campaign[campaignIndex(game.stage)].rows,cellHeight=(rows[lane+1]-rows[lane])*cameraCampo.escala;return {altura:cellHeight*.86,base:alturaProjetada(rows[lane])+cellHeight*.85,deslocamentoCentro:-cellHeight*.35};}
 function efeitoFigura(entidade,estado){
-  if(entidade.dying||entidade.dead){
-    const anim=entidade.anim,dur=anim?.dur||1;
-    const progresso=Math.max(0,Math.min(1,entidade.morteVisual!=null?entidade.morteVisual/.4:(anim?.t||0)/dur));
-    return {alpha:1-progresso,angulo:.35*progresso,flash:0};
-  }
+  if(entidade.dying||entidade.dead){const anim=entidade.anim,dur=anim?.dur||1,progresso=Math.max(0,Math.min(1,entidade.morteVisual!=null?entidade.morteVisual/.4:(anim?.t||0)/dur));return {alpha:1-progresso,angulo:.35*progresso,flash:0};}
   return {ataque:estado==='attack',flash:entidade.flash};
 }
 function centroDaColuna(col){return LEFT+(col+.5)*CELL;}
 function nosPes(y,callback){naFileira(y,figuraNaFileira(Math.floor(y/ROW)).base,callback);}
+*/
 const units = {
-  chopper:{cost:25, hp:300, interval:24, cooldown:7.5, attackCooldown:8},
-  capitao:{cost:100, hp:300, cooldown:7.5},
-  barrier:{cost:50, hp:4000, cooldown:30},
-  zoro:{cost:150, cooldown:45},
-  brook:{cost:175, hp:300, cooldown:7.5, interval:1.5},
-  usopp:{cost:25, hp:300, cooldown:30, armacao:3},
-  sanji:{cost:150, hp:300, cooldown:10, interval:1.8},
-  nami:{cost:25,hp:300,cooldown:20},
-  franky:{cost:125, cooldown:30, armadura:3000}
+  chopper:{cost:50,hp:300,interval:18,firstProduction:6,cooldown:5,attackCooldown:8},
+  capitao:{cost:100,hp:300,cooldown:5},
+  barrier:{cost:50,hp:4000,cooldown:18},
+  zoro:{cost:150,cooldown:28},
+  brook:{cost:175,hp:300,cooldown:6,interval:1.5},
+  usopp:{cost:25,hp:300,cooldown:18,armacao:3},
+  sanji:{cost:150,hp:350,cooldown:6,interval:6},
+  nami:{cost:25,hp:300,cooldown:16},
+  franky:{cost:200,hp:450,cooldown:8,interval:8}
 };
 const capitaoLevels=[
   {hp:300,interval:1.4},
@@ -438,13 +436,13 @@ const inimigos = {
   common:{hp:120, speed:14, score:100},
   fast:{hp:75, speed:25, score:150},
   tank:{hp:350, speed:9, score:250},
-  marineFighter:{hp:200,tempoCelula:5,score:100},
-  marineSword:{hp:200,capacete:370,tempoCelula:3.75,score:150},
-  marineGunner:{hp:300,speed:CELL/5.2,score:250},
-  boss:{hp:3600,speed:CELL/6,score:2000},
-  escudo:{hp:200,escudo:1100,tempoCelula:5,score:150},
-  koby:{hp:280,tempoCelula:2.5,score:200,voador:true},
-  smoker:{hp:120,tempoCelula:2.5,score:100},
+  marineFighter:{hp:190,tempoCelula:5,dano:100,score:100},
+  marineSword:{hp:190,capacete:370,tempoCelula:4.2,dano:100,score:150},
+  marineGunner:{hp:300,tempoCelula:5.2,score:250},
+  boss:{hp:3200,tempoCelula:6,dano:100,score:2000},
+  escudo:{hp:190,escudo:1100,tempoCelula:5.2,dano:100,score:150},
+  koby:{hp:240,tempoCelula:3.2,dano:100,score:200,voando:true},
+  smoker:{hp:900,tempoCelula:4.5,dano:150,score:100},
   caesar:{hp:340,tempoCelula:1.8,score:300,subterraneo:true}
 };
 let ARTILHEIRO_PARA_X=LEFT+(COLS-1)*CELL;
@@ -469,43 +467,59 @@ const CHARACTER_QUOTES={
   caesar:["Ahahaha! Gás para todos!","Vocês nem vão me ver chegar!"]
 };
 // Uma fala por arquivo: o índice do arquivo é o da linha em CHARACTER_QUOTES.
-const VOICE_FILES={
+/*const VOICE_FILES={
   zoro:['voz_zoro_1.mp3','voz_zoro_2.mp3'],
   sanji:['voz_sanji_1.mp3','voz_sanji_2.mp3'],
-  brook:['voz_brook_1.mp3','voz_brook_2.mp3'],
-  usopp:['voz_usopp_1.mp3','voz_usopp_2.mp3'],
-  franky:['voz_franky_1.mp3','voz_franky_2.mp3'],
-  smoker:['voz_smoker_1.mp3','voz_smoker_2.mp3'],
-  caesar:['voz_caesar_1.mp3','voz_caesar_2.mp3']
-};
-const MAX_FALAS=1, FALA_DURACAO=2.2, FALA_FADE=.4;
-// Dano por golpe (não varia com a dificuldade); capitao lista o dano de cada nível (1 a 5).
-const DANO={chopper:15,capitao:[25,50,120,240,450],zoro:1800,faca:40,marineFighter:100,marineSword:100,marineGunner:20,boss:100,brook:20,sanji:30,usopp:1800,escudo:100,koby:100,smoker:100,caesar:100};
+  {name:'East Blue',periodo:'Dia',piso:[.299,.831,.284,.831],linhas:[.208,.329,.451,.574,.699,.823],regras:{carneCeu:true}},
+  {name:'Alabasta',periodo:'Noite',piso:[.298,.753,.232,.816],linhas:[.324,.409,.502,.601,.709,.825],regras:{carneCeu:false}},
+  {name:'Skypiea',periodo:'Nuvens',piso:[.316,.875,.286,.899],linhas:[.267,.385,.505,.625,.751,.881],canhoesNaArte:true,regras:{carneCeu:true}},
+  {name:'Marineford',periodo:'Fortaleza',piso:[.304,.739,.215,.801],linhas:[.375,.470,.570,.677,.790,.906],regras:{carneCeu:true}},
+  {name:'Wano',periodo:'Onigashima',piso:[.342,.857,.310,.901],linhas:[.304,.400,.500,.606,.713,.819],canhoesNaArte:true,regras:{carneCeu:true}}
+].map(arco=>({...arco,left:LEFT,right:RIGHT,rows:arco.linhas.map(fracao=>fracao*SCENE_H)}));
+function campaignIndex(stage){return arcoDe(stage)-1;}
+function regrasArco(){return campaign[campaignIndex(game.stage)].regras;}
+function screenY(logicalY){const rows=campaign[campaignIndex(game.stage)].rows,index=Math.max(0,Math.min(LANES-1,Math.floor(logicalY/ROW)));return rows[index]+(logicalY-index*ROW)/ROW*(rows[index+1]-rows[index]);}
+function logicalY(screenPosition){const rows=campaign[campaignIndex(game.stage)].rows;let index=rows.findIndex((value,position)=>position<LANES&&screenPosition<rows[position+1]);if(index<0)index=LANES-1;return index*ROW+(screenPosition-rows[index])/(rows[index+1]-rows[index])*ROW;}
 // Carne inicial, vida e velocidade dos inimigos e multiplicador de monstros por dificuldade.
 const DIFICULDADES={
-  facil:{nome:'Fácil',carne:150,vida:.8,velocidade:1,monstros:1,caveiras:1},
-  normal:{nome:'Normal',carne:50,vida:1,velocidade:1,monstros:1,caveiras:2},
-  dificil:{nome:'Difícil',carne:50,vida:1.35,velocidade:1.15,monstros:1.3,caveiras:3}
-};
-// Escala: X-1..X-4 com 10 ondas, X-6..X-9 com 20, X-5 (25) e X-10 (30) em esteira com o Chefe na última onda.
+  return {inicio:x+LARGURA_BASE*escala*(esquerdaTopo+(esquerdaBase-esquerdaTopo)*t),fim:x+LARGURA_BASE*escala*(direitaTopo+(direitaBase-direitaTopo)*t)};
 const DEFENSORES_INICIAIS={2:[{type:'chopper',col:0,lane:1},{type:'chopper',col:0,lane:3}],12:[{type:'barrier',col:4,lane:1},{type:'barrier',col:4,lane:3}],22:[{type:'chopper',col:0,lane:1},{type:'chopper',col:0,lane:3}],7:[{type:'chopper',col:3,lane:1,endangered:true},{type:'chopper',col:3,lane:3,endangered:true}],16:[{type:'barrier',col:4,lane:1,endangered:true},{type:'barrier',col:4,lane:3,endangered:true}],27:[{type:'chopper',col:3,lane:0,endangered:true},{type:'chopper',col:3,lane:2,endangered:true},{type:'chopper',col:3,lane:4,endangered:true}],36:[{type:'barrier',col:4,lane:1,endangered:true},{type:'barrier',col:4,lane:3,endangered:true}]};
+function projetarX(x,lane){const {inicio,fim}=limitesFileira((lane+.5)/LANES);return inicio+(x-LEFT)*(fim-inicio)/(RIGHT-LEFT);}
+function naFileira(y,base,callback){
+  const lane=Math.max(0,Math.min(LANES-1,Math.floor(y/ROW))),{inicio,fim}=limitesFileira((lane+.5)/LANES);
+  ctx.save();ctx.translate(inicio,base-OFFSET_Y-y);ctx.scale((fim-inicio)/(RIGHT-LEFT),1);ctx.translate(-LEFT,0);callback();ctx.restore();
+}
 function configFase(s){
   const arco=arcoDe(s),sub=subFaseDe(s),esteira=sub===5||sub===10;
-  const totalWaves=esteira?(sub===5?25:30):(sub<=4?10:20);
-  const flagWaves=esteira?[totalWaves]:(sub<=4?[10]:[10,20]);
-  const chefes=flagWaves.map((_,i)=>esteira&&i===0?1:0);
-  return {arco,sub,esteira,totalWaves,flagWaves,chefes,arcMultiplier:1+(arco-1)*.3,prePlacedUnits:DEFENSORES_INICIAIS[s]||[],forbiddenCols:[17,38].includes(s)?[4,5,6,7]:[],linhaInvasao:sub===4,planejamento:sub===8};
-}
-const INTERVALO_ONDA=20,ESPERA_LIMPEZA=3,INTERVALO_SUBONDA=6,INTERVALO_CEU_CARNE=10;
-let dificuldade='normal';
-const danoDe=(chave,nivel=0)=>{const base=DANO[chave],valor=Array.isArray(base)?base[nivel]:base;return ALIADOS.includes(chave)?Math.round(valor*multiplicadorCarta(chave)):valor;};
+function figuraNaFileira(lane){const rows=campaign[campaignIndex(game.stage)].rows,cellHeight=(rows[lane+1]-rows[lane])*cameraCampo.escala;return {altura:cellHeight*.86,base:alturaProjetada(rows[lane])+cellHeight*.85,deslocamentoCentro:-cellHeight*.35};}
+function efeitoFigura(entidade,estado){
+  if(entidade.dying||entidade.dead){const anim=entidade.anim,dur=anim?.dur||1,progresso=Math.max(0,Math.min(1,entidade.morteVisual!=null?entidade.morteVisual/.4:(anim?.t||0)/dur));return {alpha:1-progresso,angulo:.35*progresso,flash:0};}
+  return {ataque:estado==='attack',flash:entidade.flash};
 // alta: atinge Koby (voador); perfura: ignora o escudo; área: atinge toda a célula; fogo: remove o gelo.
-const FONTES={grao:{},explosivo:{alta:true},feixe:{alta:true},pelo:{perfura:true},nota:{alta:true,perfura:true},chute:{alta:true,area:true,fogo:true},zoro:{alta:true,perfura:true,area:true},armadilha:{area:true}};
+const FONTES={grao:{},explosivo:{alta:true},feixe:{alta:true},pelo:{perfura:true},nota:{alta:true,perfura:true},chute:{alta:true,area:true,fogo:true},zoro:{alta:true,perfura:true,area:true},armadilha:{area:true},franky:{alta:true,perfura:true}};
 const CUSTO_PODER={armamento:150,vento:200,rei:300};
 const CHILL_FILTRO='hue-rotate(175deg) saturate(1.8) brightness(1.1)';
 const CHAVE_PROGRESSO='aventuraPirata.progresso';
 const ALIADOS=['chopper','capitao','barrier','zoro','brook','usopp','sanji','nami','franky'];
 // Fase linear (1-1 = 1, 2-10 = 20) em que cada carta fica disponível.
+const DESBLOQUEIO_CARTAS={chopper:1,capitao:1,barrier:2,usopp:4,zoro:6,brook:11,sanji:14,nami:16,franky:24};
+const DESBLOQUEIO_ANTIGO={chopper:1,capitao:1,barrier:1,usopp:3,zoro:6,brook:10,sanji:13,franky:23,balsa:20,plataforma:40};
+*/
+const VOICE_FILES={zoro:['voz_zoro_1.mp3','voz_zoro_2.mp3'],sanji:['voz_sanji_1.mp3','voz_sanji_2.mp3'],brook:['voz_brook_1.mp3','voz_brook_2.mp3'],usopp:['voz_usopp_1.mp3','voz_usopp_2.mp3'],franky:['voz_franky_1.mp3','voz_franky_2.mp3'],smoker:['voz_smoker_1.mp3','voz_smoker_2.mp3'],caesar:['voz_caesar_1.mp3','voz_caesar_2.mp3']};
+const MAX_FALAS=1,FALA_DURACAO=2.2,FALA_FADE=.4;
+const DANO={chopper:15,capitao:[25,55,140,280,520],zoro:1800,faca:40,marineFighter:100,marineSword:100,marineGunner:20,boss:100,brook:30,sanji:45,usopp:1800,escudo:100,koby:100,smoker:150,caesar:100,franky:110};
+const DIFICULDADES={facil:{nome:'Fácil',carne:150,vida:.85,velocidade:.9,monstros:.8,caveiras:1,hakiDrop:1},normal:{nome:'Normal',carne:50,vida:1,velocidade:1,monstros:1,caveiras:2,hakiDrop:1},dificil:{nome:'Difícil',carne:100,vida:1.25,velocidade:1.1,monstros:1.45,caveiras:3,hakiDrop:1.3}};
+const CHANCE_HAKI_EXTRA=.05,INIMIGOS_ABERTURA=3,INTERVALO_ABERTURA=13;
+const DEFENSORES_INICIAIS={2:[{type:'chopper',col:0,lane:1},{type:'chopper',col:0,lane:3}],12:[{type:'barrier',col:4,lane:1},{type:'barrier',col:4,lane:3}],22:[{type:'chopper',col:0,lane:1},{type:'chopper',col:0,lane:3}],7:[{type:'chopper',col:3,lane:1,endangered:true},{type:'chopper',col:3,lane:3,endangered:true}],16:[{type:'barrier',col:4,lane:1,endangered:true},{type:'barrier',col:4,lane:3,endangered:true}],27:[{type:'chopper',col:3,lane:0,endangered:true},{type:'chopper',col:3,lane:2,endangered:true},{type:'chopper',col:3,lane:4,endangered:true}],36:[{type:'barrier',col:4,lane:1,endangered:true},{type:'barrier',col:4,lane:3,endangered:true}]};
+function configFase(s){const arco=arcoDe(s),sub=subFaseDe(s),esteira=sub===5||sub===10,totalWaves=esteira?(sub===5?25:30):(sub<=4?10:20),flagWaves=esteira?[totalWaves]:(sub<=4?[10]:[10,20]),chefes=flagWaves.map((_,i)=>esteira&&i===0?1:0);return {arco,sub,esteira,totalWaves,flagWaves,chefes,arcMultiplier:1+(arco-1)*.3,prePlacedUnits:DEFENSORES_INICIAIS[s]||[],forbiddenCols:[17,38].includes(s)?[4,5,6,7]:[],linhaInvasao:sub===4,planejamento:sub===8};}
+const INTERVALO_ONDA=20,ESPERA_LIMPEZA=3,INTERVALO_SUBONDA=6,INTERVALO_CEU_CARNE=10;
+let dificuldade='normal';
+const danoDe=(chave,nivel=0)=>{const base=DANO[chave],valor=Array.isArray(base)?base[nivel]:base;return ALIADOS.includes(chave)?Math.round(valor*multiplicadorCarta(chave)):valor;};
+const FONTES={grao:{},explosivo:{alta:true},feixe:{alta:true},pelo:{perfura:true},nota:{alta:true,perfura:true},chute:{alta:true,area:true,fogo:true},zoro:{alta:true,perfura:true,area:true},armadilha:{area:true},franky:{alta:true,perfura:true}};
+const CUSTO_PODER={armamento:150,vento:200,rei:300};
+const CHILL_FILTRO='hue-rotate(175deg) saturate(1.8) brightness(1.1)';
+const CHAVE_PROGRESSO='aventuraPirata.progresso';
+const ALIADOS=['chopper','capitao','barrier','zoro','brook','usopp','sanji','nami','franky'];
 const DESBLOQUEIO_CARTAS={chopper:1,capitao:1,barrier:2,usopp:4,zoro:6,brook:11,sanji:14,nami:16,franky:24};
 const DESBLOQUEIO_ANTIGO={chopper:1,capitao:1,barrier:1,usopp:3,zoro:6,brook:10,sanji:13,franky:23,balsa:20,plataforma:40};
 const ORDEM_PREVIA=['marineFighter','marineSword','marineGunner','escudo','koby','smoker','caesar','boss'];
@@ -569,23 +583,6 @@ const SHEET_SOURCES={
 const SHEET_OPCIONAL=['usopp_armadilha'];
 // Dica de quantidade para folhas com contagem conferida; as demais usam só a detecção.
 const SHEET_QUADROS={brook_atacar:10,brook_morrer:10,projetil_nota:4,armadura_franky:3,escudo_andar:10,escudo_bater:10,sanji_atacar:12};
-// Quadros separados na raiz, numerados a partir de 01.
-const framePaths=(name,count)=>Array.from({length:count},(_,index)=>`${name}_${String(index+1).padStart(2,'0')}.png`);
-const enemySources={
-  marineFighter:{walk:framePaths('marinheiro1_andar',9),attack:framePaths('marinheiro1_bater',9),die:framePaths('marinheiro1_morrer',9)},
-  marineSword:{walk:framePaths('marinheiro2_andar',10),attack:framePaths('marinheiro2_bater',10),die:framePaths('marinheiro2_morrer',11)},
-  marineGunner:{walk:framePaths('marinheiro3_andar',10),attack:framePaths('marinheiro3_bater',10),die:framePaths('marinheiro3_morrer',11)},
-  boss:{walk:framePaths('chefe_andar',10),attack:framePaths('chefe_bater',10),die:framePaths('chefe_morrer',10)}
-};
-// Projéteis inimigos: quadros em loop. A arte já aponta para a esquerda.
-const shotSources={fish:framePaths('projetil_peixe',4),knife:framePaths('projetil_facas',4)};
-const ENEMY_STATES=['walk','attack','die'];
-// ENEMY_STRIDE: pixels percorridos por ciclo de andar. SHOT_HEIGHT: altura de desenho dos projéteis.
-// Altura dos bonecos em px; os pés ficam no centro de cada casa.
-const FIGURE_H=86;
-const NAVIO_W=130,NAVIO_H=86;
-const ENEMY_STRIDE=14,SHOT_FPS=10,SHOT_HEIGHT={fish:44,knife:64},OFF_SCREEN_X=-40;
-// Estados por folha: walk repete; attack e die tocam uma vez; impact é o quadro do golpe.
 const spriteSpecs={
   chopper_produzir:{cols:3,rows:4,union:true},
   chopper_atacar:{cols:3,rows:4,union:true},
@@ -599,22 +596,49 @@ const spriteSpecs={
 };
 const defaultSpec={cols:2,rows:2,union:false};
 const specOf=name=>spriteSpecs[name]||defaultSpec;
-let sprites;
-// Nunca rejeita: arquivo ausente resolve com image nulo e um aviso.
-function loadImage(path){
-  return new Promise(resolve=>{
-    const image=new Image();
-    image.onload=()=>resolve({image,path});
-    image.onerror=()=>{console.warn(`Imagem não encontrada: ${path}`);resolve({image:null,path});};
-    image.src=path;
-  });
+// Quadros separados na raiz, numerados a partir de 01.
+const framePaths=(name,count)=>Array.from({length:count},(_,index)=>`${name}_${String(index+1).padStart(2,'0')}.png`);
+const enemySources={
+  marineFighter:{walk:framePaths('marinheiro1_andar',9),attack:framePaths('marinheiro1_bater',9),die:framePaths('marinheiro1_morrer',9)},
+  marineSword:{walk:framePaths('marinheiro2_andar',10),attack:framePaths('marinheiro2_bater',10),die:framePaths('marinheiro2_morrer',11)},
+  marineGunner:{walk:framePaths('marinheiro3_andar',10),attack:framePaths('marinheiro3_bater',10),die:framePaths('marinheiro3_morrer',11)},
+  boss:{walk:framePaths('chefe_andar',10),attack:framePaths('chefe_bater',10),die:framePaths('chefe_morrer',10)}
+};
+// Projéteis inimigos: quadros em loop. A arte já aponta para a esquerda.
+const shotSources={fish:framePaths('projetil_peixe',4),knife:framePaths('projetil_facas',4)};
+const ENEMY_STATES=['walk','attack','die'];
+const ENEMY_STRIDE=14,SHOT_HEIGHT={fish:44,knife:64};
+// ENEMY_STRIDE: pixels percorridos por ciclo de andar. SHOT_HEIGHT: altura de desenho dos projéteis.
+// Altura dos bonecos em px; os pés ficam no centro de cada casa.
+const campaign=[
+  {name:'East Blue',periodo:'Dia',piso:[.299,.831,.284,.831],linhas:[.208,.329,.451,.574,.699,.823],regras:{carneCeu:true}},
+  {name:'Alabasta',periodo:'Noite',piso:[.298,.753,.232,.816],linhas:[.324,.409,.502,.601,.709,.825],regras:{carneCeu:false}},
+  {name:'Skypiea',periodo:'Nuvens',piso:[.316,.875,.286,.899],linhas:[.267,.385,.505,.625,.751,.881],canhoesNaArte:true,regras:{carneCeu:true}},
+  {name:'Marineford',periodo:'Fortaleza',piso:[.304,.739,.215,.801],linhas:[.375,.470,.570,.677,.790,.906],regras:{carneCeu:true}},
+  {name:'Wano',periodo:'Onigashima',piso:[.342,.857,.310,.901],linhas:[.304,.400,.500,.606,.713,.819],canhoesNaArte:true,regras:{carneCeu:true}}
+].map(arco=>({...arco,left:LEFT,right:RIGHT,rows:arco.linhas.map(fracao=>fracao*SCENE_H)}));
+function campaignIndex(stage){return arcoDe(stage)-1;}
+function regrasArco(){return campaign[campaignIndex(game.stage)].regras;}
+function screenY(logicalY){const rows=campaign[campaignIndex(game.stage)].rows,index=Math.max(0,Math.min(LANES-1,Math.floor(logicalY/ROW)));return rows[index]+(logicalY-index*ROW)/ROW*(rows[index+1]-rows[index]);}
+function logicalY(screenPosition){const rows=campaign[campaignIndex(game.stage)].rows;let index=rows.findIndex((value,position)=>position<LANES&&screenPosition<rows[position+1]);if(index<0)index=LANES-1;return index*ROW+(screenPosition-rows[index])/(rows[index+1]-rows[index])*ROW;}
+function limitesFileira(t){
+  const {x,escala}=cameraCampo,[esquerdaTopo,direitaTopo,esquerdaBase,direitaBase]=campaign[campaignIndex(game.stage)].piso;
+  return {inicio:x+LARGURA_BASE*escala*(esquerdaTopo+(esquerdaBase-esquerdaTopo)*t),fim:x+LARGURA_BASE*escala*(direitaTopo+(direitaBase-direitaTopo)*t)};
 }
-function placeholderSprite(path,{cols=1,rows=1,largura=160,altura=160,margem=.1}={}){
-  const canvas=document.createElement('canvas');canvas.width=cols*largura;canvas.height=rows*altura;
-  const g=canvas.getContext('2d');g.fillStyle=corDoPlaceholder(path);
-  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)g.fillRect(col*largura+largura*margem,row*altura+altura*margem,largura*(1-2*margem),altura*(1-2*margem));
-  return canvas;
+function projetarX(x,lane){const {inicio,fim}=limitesFileira((lane+.5)/LANES);return inicio+(x-LEFT)*(fim-inicio)/(RIGHT-LEFT);}
+function naFileira(y,base,callback){
+  const lane=Math.max(0,Math.min(LANES-1,Math.floor(y/ROW))),{inicio,fim}=limitesFileira((lane+.5)/LANES);
+  ctx.save();ctx.translate(inicio,base-OFFSET_Y-y);ctx.scale((fim-inicio)/(RIGHT-LEFT),1);ctx.translate(-LEFT,0);callback();ctx.restore();
 }
+function alturaProjetada(y){return cameraCampo.y+y*cameraCampo.escala;}
+function atBoardY(y,callback){naFileira(y,alturaProjetada(screenY(y)),callback);}
+function figuraNaFileira(lane){const rows=campaign[campaignIndex(game.stage)].rows,cellHeight=(rows[lane+1]-rows[lane])*cameraCampo.escala;return {altura:cellHeight*.86,base:alturaProjetada(rows[lane])+cellHeight*.85,deslocamentoCentro:-cellHeight*.35};}
+function efeitoFigura(entidade,estado){
+  if(entidade.dying||entidade.dead){const anim=entidade.anim,dur=anim?.dur||1,progresso=Math.max(0,Math.min(1,entidade.morteVisual!=null?entidade.morteVisual/.4:(anim?.t||0)/dur));return {alpha:1-progresso,angulo:.35*progresso,flash:0};}
+  return {ataque:estado==='attack',flash:entidade.flash};
+}
+function centroDaColuna(col){return LEFT+(col+.5)*CELL;}
+function nosPes(y,callback){naFileira(y,figuraNaFileira(Math.floor(y/ROW)).base,callback);}
 function corDoPlaceholder(path){let soma=0;for(const letra of path)soma=(soma*31+letra.charCodeAt(0))%360;return `hsl(${soma} 55% 50%)`;}
 const imagemOuPlaceholder=(asset,opcoes)=>asset.image||placeholderSprite(asset.path,opcoes);
 // Quadros que falharam usam o tamanho dos vizinhos, para a tira não mudar de escala.
@@ -749,6 +773,15 @@ function extractFramesFromSheet(source,quantidade=0){
   const ordem=linhas.flatMap(linha=>linha.itens.sort((a,b)=>(a.minX+a.maxX)-(b.minX+b.maxX)));
   const frames=ordem.map(caixa=>{const w=caixa.maxX-caixa.minX+1,h=caixa.maxY-caixa.minY+1,recorte=document.createElement('canvas');recorte.width=w;recorte.height=h;recorte.getContext('2d').drawImage(canvas,caixa.minX,caixa.minY,w,h,0,0,w,h);return recorte;});
   return {frames,boxes:ordem.map(caixa=>({x:caixa.minX,y:caixa.minY,w:caixa.maxX-caixa.minX+1,h:caixa.maxY-caixa.minY+1}))};
+}
+let sprites;
+function loadImage(path){
+  return new Promise(resolve=>{
+    const image=new Image();
+    image.onload=()=>resolve({image,path});
+    image.onerror=()=>{console.warn(`Imagem não encontrada: ${path}`);resolve({image:null,path});};
+    image.src=path;
+  });
 }
 async function loadAnimationSheets(onProgress=()=>{}){
   const names=Object.keys(animationSources).filter(name=>name!=='capitaes'&&name!=='sceneries');
@@ -1052,7 +1085,7 @@ function atualizarPrevia(){
   pre.previaLista.replaceChildren(...ORDEM_PREVIA.filter(tipo=>contagem.has(tipo)).map(tipo=>{const item=document.createElement('div'),nome=document.createElement('span');item.className='previa-item';nome.textContent=`${NOMES_INIMIGOS[tipo]} × ${contagem.get(tipo)}`;item.append(miniaturaDoInimigo(tipo),nome);return item;}));
 }
 function atualizarPrecombate(){
-  const funcoes={chopper:['✚','Produção'],capitao:['⚔','Ataque'],barrier:['⛨','Defesa'],zoro:['✦','Área'],brook:['⚔','Ataque'],usopp:['✦','Área'],sanji:['✦','Área'],nami:['⚔','Ataque'],franky:['⛨','Defesa']};
+  const funcoes={chopper:['✚','Produção'],capitao:['⚔','Ataque'],barrier:['⛨','Defesa'],zoro:['✦','Área'],brook:['⚔','Ataque'],usopp:['✦','Área'],sanji:['✦','Área'],nami:['⚔','Ataque'],franky:['💥','Ataque']};
   if(!pre.cenarios.childElementCount){const mapa=document.createElement('button');mapa.type='button';mapa.textContent='🗺 Escolher outra fase';mapa.addEventListener('click',abrirMenu);pre.cenarios.append(mapa);}
   pre.baralho.replaceChildren(...ALIADOS.map(tipo=>{
     const cartao=cards.find(card=>card.dataset.unit===tipo),origem=cartao.querySelector('.card-icon'),noBaralho=game.baralho.includes(tipo),liberada=cartaLiberada(tipo),botao=document.createElement('button'),icone=document.createElement('span'),texto=document.createElement('span'),nome=document.createElement('span'),custo=document.createElement('span');
@@ -1132,8 +1165,8 @@ function completarFase(){
   game.cenarioNovo=novo>antes?`Nova fase liberada: ${rotuloFase(novo)} · ${campaign[campaignIndex(novo)].name}.`:'';
 }
 const cam={menu:document.getElementById('menuCampanha'),arcos:document.getElementById('menuArcos'),teste:document.getElementById('menuTeste'),fechar:document.getElementById('menuFechar'),mapa:document.getElementById('mapa'),esteira:document.getElementById('esteira'),trilho:document.getElementById('esteiraTrilho'),esteiraFill:document.getElementById('esteiraFill')};
-const CARTAS_INFO={chopper:{nome:'Chopper',icone:'🦌'},capitao:{nome:'Capitão Pirata',icone:'⚓'},barrier:{nome:'Barril',icone:'🛢️'},zoro:{nome:'Zoro',icone:'🗡️'},brook:{nome:'Brook',icone:'🎻'},usopp:{nome:'Usopp',icone:'💣'},sanji:{nome:'Sanji',icone:'🔥'},nami:{nome:'Nami',icone:'⚡'},franky:{nome:'Franky',icone:'🛡️'}};
-const DESCRICOES_RECOMPENSA={barrier:'Bloqueia os inimigos e protege a tripulação.',usopp:'Prepara uma armadilha que explode quando um inimigo pisa nela.',zoro:'Ataca uma área de 3 por 3 com seu golpe de espadas.',brook:'Dispara notas geladas que atravessam escudos.',sanji:'Usa chutes de fogo para atingir inimigos próximos.',nami:'Paralisa um inimigo por 10 segundos com uma descarga.',franky:'Constrói armaduras para proteger seus aliados.'};
+const CARTAS_INFO={chopper:{nome:'Chopper',icone:'🦌'},capitao:{nome:'Capitão Pirata',icone:'⚓'},barrier:{nome:'Barril',icone:'🛢️'},zoro:{nome:'Zoro',icone:'🗡️'},brook:{nome:'Brook',icone:'🎻'},usopp:{nome:'Usopp',icone:'💣'},sanji:{nome:'Sanji',icone:'🔥'},nami:{nome:'Nami',icone:'⚡'},franky:{nome:'Franky',icone:'💥'}};
+const DESCRICOES_RECOMPENSA={barrier:'Bloqueia os inimigos e protege a tripulação.',usopp:'Prepara uma armadilha que explode quando um inimigo pisa nela.',zoro:'Ataca uma área de 3 por 3 com seu golpe de espadas.',brook:'Dispara notas geladas que atravessam escudos.',sanji:'Usa chutes de fogo para atingir os inimigos e queimá-los.',nami:'Paralisa um inimigo e resfria a fileira.',franky:'Dispara o Canhão Radical perfurante e empurra o inimigo.'};
 const recompensaConteudo=document.createElement('div');recompensaConteudo.id='recompensaConteudo';recompensaConteudo.className='recompensa-conteudo';recompensaConteudo.hidden=true;ui.dialogButton.before(recompensaConteudo);
 function criarCartaRecompensa(tipo){const card=cards.find(item=>item.dataset.unit===tipo),origem=card.querySelector('.card-icon'),item=document.createElement('div'),icone=document.createElement('span'),dados=document.createElement('div'),nome=document.createElement('p'),custo=document.createElement('span'),descricao=document.createElement('p');item.className='recompensa-aliado';icone.className='recompensa-icone';icone.style.backgroundImage=origem.style.backgroundImage;icone.textContent=origem.textContent;dados.className='recompensa-dados';nome.className='recompensa-nome';nome.textContent=CARTAS_INFO[tipo].nome;custo.className='recompensa-custo';custo.textContent=`🍖 ${units[tipo].cost} Carne`;descricao.className='recompensa-descricao';descricao.textContent=DESCRICOES_RECOMPENSA[tipo]||card.title;dados.append(nome,custo,descricao);item.append(icone,dados);return item;}
 const VOZES={pasta:'vozes/',falhas:new Set(),webSpeech:true};
@@ -1249,7 +1282,7 @@ document.addEventListener('keydown',event=>{
   else if(tecla==='p'||event.key===' '){event.preventDefault();if(document.activeElement instanceof HTMLElement)document.activeElement.blur();alternarPausa();}
 });
 document.querySelectorAll('[data-dificuldade]').forEach(botao=>{
-  const d=DIFICULDADES[botao.dataset.dificuldade],extras=[d.velocidade!==1&&`vel. +${Math.round((d.velocidade-1)*100)}%`,d.monstros!==1&&`monstros +${Math.round((d.monstros-1)*100)}%`].filter(Boolean);
+  const d=DIFICULDADES[botao.dataset.dificuldade],percentual=valor=>`${valor>0?'+':''}${Math.round(valor*100)}%`,extras=[d.velocidade!==1&&`vel. ${percentual(d.velocidade-1)}`,d.monstros!==1&&`monstros ${percentual(d.monstros-1)}`,d.hakiDrop!==1&&`Haki +${Math.round((d.hakiDrop-1)*100)}%`].filter(Boolean);
   botao.innerHTML=`${d.nome}<small>${[`${d.carne} carne`,`vida ${Math.round(d.vida*100)}%`,...extras].join(' · ')}</small>`;
   botao.addEventListener('click',()=>definirDificuldade(botao.dataset.dificuldade));
 });
@@ -1297,18 +1330,15 @@ function pressionarNoCampo(cliente,id){
   if(!game.selected){game.selectedCapitao=null;return;}
   if(configFase(game.stage).forbiddenCols.includes(col))return;
   if(game.obstaculos.some(obstaculo=>obstaculo.hp>0&&obstaculo.lane===lane&&obstaculo.col===col))return;
-  const type=game.selected;if(!type)return;
+  const type=game.selected;if(!type||existing)return;
   const esteira=game.esteira.ativa,custo=esteira?0:units[type].cost;
-  const franky=type==='franky',reparo=franky&&existing&&existing.armadura&&existing.armadura.hp<existing.armadura.maxHp;
-  if(franky?!(existing&&FRANKY_ALVOS.includes(existing.type)&&(!existing.armadura||reparo)):existing)return;
   if(game.zoros.some(zoro=>zoro.lane===lane&&zoro.col===col))return;
   if(!cartaPermitidaNaFase(type,game.stage)||game.carne<custo||(!esteira&&game.cooldowns[type]>0))return;
   game.carne-=custo;if(!esteira&&game.state!=='planning')game.cooldowns[type]=recargaCarta(type);game.selected=null;consumirCarta();
   if(type==='zoro'){spawnZoro(lane,col);updateUI();return;}
-  if(franky){if(existing.armadura)Object.assign(existing.armadura,{hp:existing.armadura.maxHp,flash:0,construir:1.6});else{const hp=Math.round(units.franky.armadura*multiplicadorCarta('franky'));existing.armadura={hp,maxHp:hp,flash:0,construir:1.6};}Object.assign(existing.armadura,{type:'franky',x:existing.x,lane:existing.lane});falar(existing.armadura,true);audio.play('plant');updateUI();return;}
   const planta=criarAliado(type,col,lane);game.plants.push(planta);audio.play('plant');if(['capitao','chopper','sanji','brook','usopp'].includes(type))falar(planta,true);updateUI();
 }
-function criarAliado(type,col,lane,endangered=false){const hp=Math.round(units[type].hp*multiplicadorCarta(type));return {type,col,lane,x:centroDaColuna(col),y:(lane+.5)*ROW,hp,maxHp:hp,spawnTime:game.time,timer:type==='chopper'?7:.5,level:type==='capitao'?1:undefined,armacao:type==='usopp'?units.usopp.armacao:undefined,armado:false,endangered:!!endangered};}
+function criarAliado(type,col,lane,endangered=false){const hp=Math.round(units[type].hp*multiplicadorCarta(type));return {type,col,lane,x:centroDaColuna(col),y:(lane+.5)*ROW,hp,maxHp:hp,spawnTime:game.time,timer:type==='chopper'?units.chopper.firstProduction:.5,level:type==='capitao'?1:undefined,armacao:type==='usopp'?units.usopp.armacao:undefined,armado:false,endangered:!!endangered};}
 function soltarNoCampo(cliente,id){
   if(!game||!game.pointerInteraction||game.pointerInteraction.pointerId!==id)return;
   const interaction=game.pointerInteraction,point=position(cliente),target=plantAt(point),dragged=Math.hypot(point.x-interaction.startX,point.y-interaction.startY)>12;game.pointerInteraction=null;
@@ -1328,8 +1358,9 @@ canvas.addEventListener('touchmove',evento=>{evento.preventDefault();const toque
 canvas.addEventListener('touchend',evento=>{evento.preventDefault();const toque=toqueDoCampo(evento);if(toque){toqueCampo=null;soltarNoCampo(toque,'toque');if(game)game.armamentoUltimo=null;}},{passive:false});
 canvas.addEventListener('touchcancel',()=>{toqueCampo=null;if(game)game.pointerInteraction=null;});
 function spawnEnemy(type,lane,onda=0,recuo=0){
-  const config=inimigos[type],mult=DIFICULDADES[dificuldade],hp=Math.round(config.hp*mult.vida);
-  const dourado=onda>0&&!game.douradasGeradas.has(onda);if(dourado)game.douradasGeradas.add(onda);
+  const config=inimigos[type],mult=DIFICULDADES[dificuldade],escalaArco=type==='boss'?Math.pow(1.15,campaignIndex(game.stage)):1,hp=Math.round(config.hp*escalaArco*mult.vida);
+  const garantido=onda>0&&!game.douradasGeradas.has(onda);if(garantido)game.douradasGeradas.add(onda);
+  const dourado=garantido||Math.random()<CHANCE_HAKI_EXTRA*mult.hakiDrop;
   const enemy={type,lane,x:W+30+recuo,hp,maxHp:hp,spawnTime:game.time,speed:(config.tempoCelula?CELL/config.tempoCelula:config.speed)*mult.velocidade,direcao:-1,onda,flash:0,dourado,
     ...(config.escudo?{escudo:Math.round(config.escudo*mult.vida),escudoMax:Math.round(config.escudo*mult.vida)}:{}),
     ...(config.capacete?{capacete:Math.round(config.capacete*mult.vida),capaceteMax:Math.round(config.capacete*mult.vida)}:{}),
@@ -1340,8 +1371,33 @@ const TIPOS_MARINHEIROS=['marineFighter','marineSword','marineGunner'];
 function prepararFase(){
   const config=configFase(game.stage);
   game.plano=planejarOndas(config);
-  game.total=game.plano.reduce((total,onda)=>total+onda.subondas.reduce((soma,subonda)=>soma+subonda.entradas.reduce((quantidade,entrada)=>quantidade+entrada.tamanho,0),0),0);
+  separarInimigosDeAbertura();
+  game.total=game.aberturaInimigos.length+game.plano.reduce((total,onda)=>total+onda.subondas.reduce((soma,subonda)=>soma+subonda.entradas.reduce((quantidade,entrada)=>quantidade+entrada.tamanho,0),0),0);
   game.ondaAtual=0;game.spawned=0;game.derrotados=0;game.enemies=[];
+}
+function separarInimigosDeAbertura(){
+  const abertura=[];
+  for(const onda of game.plano)for(const subonda of onda.subondas){
+    const restantes=[];
+    for(const entrada of subonda.entradas){
+      const extrair=Math.min(entrada.tamanho,INIMIGOS_ABERTURA-abertura.length);
+      for(let indice=0;indice<extrair;indice++)abertura.push({tipo:entrada.tipo,lane:entrada.lane,onda:onda.numero,recuo:entrada.tipo==='smoker'?indice*26:entrada.recuo||0,emboscada:entrada.emboscada,col:entrada.col});
+      entrada.tamanho-=extrair;
+      if(entrada.tamanho>0)restantes.push(entrada);
+    }
+    subonda.entradas=restantes;
+  }
+  game.aberturaInimigos=abertura;game.aberturaTimer=0;
+}
+function atualizarInimigosDeAbertura(dt){
+  if(!game.aberturaInimigos?.length&&game.aberturaTimer<=0)return false;
+  if(game.aberturaTimer>0)game.aberturaTimer=Math.max(0,game.aberturaTimer-dt);
+  if(game.aberturaInimigos.length&&game.aberturaTimer<=0){
+    const entrada=game.aberturaInimigos.shift(),enemy=spawnEnemy(entrada.tipo,entrada.lane,entrada.onda,entrada.recuo);
+    if(entrada.emboscada){enemy.x=LEFT+(entrada.col+.5)*CELL;enemy.paraquedas=1.6;}
+    game.aberturaTimer=INTERVALO_ABERTURA;
+  }
+  return game.aberturaInimigos.length>0||game.aberturaTimer>0;
 }
 const CUSTO_INIMIGO={marineFighter:1,marineSword:2,marineGunner:2,escudo:3,koby:3,smoker:2,caesar:4,boss:8};
 const PESO_INIMIGO={marineFighter:5,marineSword:3,marineGunner:2,escudo:2,koby:2,smoker:2,caesar:1};
@@ -1499,6 +1555,48 @@ function falar(dono,prioritaria=false,indice=null){
   tocarVoz(chave,i,lista[i]);
 }
 // Balão centralizado acima da cabeça; o rabo aponta para o personagem.
+/*function desenharFalas(){
+  for(const fala of game.falas){
+    const {dono,texto,t}=fala,{base,altura:alturaFigura}=figuraNaFileira(dono.lane);
+    const x=projetarX(dono.x+(dono.shift||0),dono.lane),cabeca=base+(dono.topoFigura??-alturaFigura);
+    const unidade=SCENE_H/(canvas.clientHeight||1),limite=(hudCampo.getBoundingClientRect().right+6)*unidade;
+    if(x<limite||x>SCENE_W)continue;
+    ctx.save();ctx.font=`bold ${10*unidade}px sans-serif`;
+    const larguraMax=Math.min(110*unidade,SCENE_W-limite-4*unidade),paddingX=6*unidade,paddingY=3*unidade;
+    if(larguraMax<=2*paddingX){ctx.restore();continue;}
+    const campaign=[
+      {name:'East Blue',periodo:'Dia',piso:[.299,.831,.284,.831],linhas:[.208,.329,.451,.574,.699,.823],regras:{carneCeu:true}},
+      {name:'Alabasta',periodo:'Noite',piso:[.298,.753,.232,.816],linhas:[.324,.409,.502,.601,.709,.825],regras:{carneCeu:false}},
+      {name:'Skypiea',periodo:'Nuvens',piso:[.316,.875,.286,.899],linhas:[.267,.385,.505,.625,.751,.881],canhoesNaArte:true,regras:{carneCeu:true}},
+      {name:'Marineford',periodo:'Fortaleza',piso:[.304,.739,.215,.801],linhas:[.375,.470,.570,.677,.790,.906],regras:{carneCeu:true}},
+      {name:'Wano',periodo:'Onigashima',piso:[.342,.857,.310,.901],linhas:[.304,.400,.500,.606,.713,.819],canhoesNaArte:true,regras:{carneCeu:true}}
+    ].map(arco=>({...arco,left:LEFT,right:RIGHT,rows:arco.linhas.map(fracao=>fracao*SCENE_H)}));
+    function campaignIndex(stage){return arcoDe(stage)-1;}
+    function regrasArco(){return campaign[campaignIndex(game.stage)].regras;}
+    function screenY(logicalY){const rows=campaign[campaignIndex(game.stage)].rows,index=Math.max(0,Math.min(LANES-1,Math.floor(logicalY/ROW)));return rows[index]+(logicalY-index*ROW)/ROW*(rows[index+1]-rows[index]);}
+    function logicalY(screenPosition){const rows=campaign[campaignIndex(game.stage)].rows;let index=rows.findIndex((value,position)=>position<LANES&&screenPosition<rows[position+1]);if(index<0)index=LANES-1;return index*ROW+(screenPosition-rows[index])/(rows[index+1]-rows[index])*ROW;}
+    function limitesFileira(t){
+      const {x,escala}=cameraCampo,[esquerdaTopo,direitaTopo,esquerdaBase,direitaBase]=campaign[campaignIndex(game.stage)].piso;
+      return {inicio:x+LARGURA_BASE*escala*(esquerdaTopo+(esquerdaBase-esquerdaTopo)*t),fim:x+LARGURA_BASE*escala*(direitaTopo+(direitaBase-direitaTopo)*t)};
+    }
+    function projetarX(x,lane){const {inicio,fim}=limitesFileira((lane+.5)/LANES);return inicio+(x-LEFT)*(fim-inicio)/(RIGHT-LEFT);}
+    function naFileira(y,base,callback){
+      const lane=Math.max(0,Math.min(LANES-1,Math.floor(y/ROW))),{inicio,fim}=limitesFileira((lane+.5)/LANES);
+      ctx.save();ctx.translate(inicio,base-OFFSET_Y-y);ctx.scale((fim-inicio)/(RIGHT-LEFT),1);ctx.translate(-LEFT,0);callback();ctx.restore();
+    }
+    function alturaProjetada(y){return cameraCampo.y+y*cameraCampo.escala;}
+    function atBoardY(y,callback){naFileira(y,alturaProjetada(screenY(y)),callback);}
+    function figuraNaFileira(lane){const rows=campaign[campaignIndex(game.stage)].rows,cellHeight=(rows[lane+1]-rows[lane])*cameraCampo.escala;return {altura:cellHeight*.86,base:alturaProjetada(rows[lane])+cellHeight*.85,deslocamentoCentro:-cellHeight*.35};}
+    function efeitoFigura(entidade,estado){
+      if(entidade.dying||entidade.dead){const anim=entidade.anim,dur=anim?.dur||1,progresso=Math.max(0,Math.min(1,entidade.morteVisual!=null?entidade.morteVisual/.4:(anim?.t||0)/dur));return {alpha:1-progresso,angulo:.35*progresso,flash:0};}
+      return {ataque:estado==='attack',flash:entidade.flash};
+    }
+    function centroDaColuna(col){return LEFT+(col+.5)*CELL;}
+    function nosPes(y,callback){naFileira(y,figuraNaFileira(Math.floor(y/ROW)).base,callback);}
+  ctx.strokeStyle='#f3e6c2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,base);ctx.lineTo(x,base-17);ctx.stroke();
+  ctx.fillStyle='#e0553c';ctx.strokeStyle='#4a2a18';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,base-17);ctx.lineTo(x+11,base-13);ctx.lineTo(x,base-9);ctx.closePath();ctx.fill();ctx.stroke();
+}
+*/
 function desenharFalas(){
   for(const fala of game.falas){
     const {dono,texto,t}=fala,{base,altura:alturaFigura}=figuraNaFileira(dono.lane);
@@ -1514,31 +1612,12 @@ function desenharFalas(){
       if(atual&&ctx.measureText(candidata).width>larguraMax-2*paddingX)linhas.push(palavra);
       else linhas[linhas.length-1]=candidata;
     }
-    const alturaLinha=12*unidade,altura=linhas.length*alturaLinha+2*paddingY;
-    const largura=Math.min(larguraMax,Math.max(...linhas.map(linha=>ctx.measureText(linha).width))+2*paddingX);
-    const corpoY=cabeca-5*unidade-altura;
+    const alturaLinha=12*unidade,altura=linhas.length*alturaLinha+2*paddingY,largura=Math.min(larguraMax,Math.max(...linhas.map(linha=>ctx.measureText(linha).width))+2*paddingX),corpoY=cabeca-5*unidade-altura;
     if(corpoY<4*unidade){ctx.restore();continue;}
     const esquerda=Math.max(limite,Math.min(SCENE_W-4*unidade-largura,x-largura/2));
-    ctx.globalAlpha=Math.min(1,(FALA_DURACAO-t)/FALA_FADE);
-    ctx.fillStyle='rgba(255, 255, 255, 0.85)';ctx.beginPath();ctx.roundRect(esquerda,corpoY,largura,altura,4*unidade);ctx.fill();
-    ctx.fillStyle='#0f172a';ctx.textAlign='center';ctx.textBaseline='middle';
-    linhas.forEach((linha,indice)=>ctx.fillText(linha,esquerda+largura/2,corpoY+paddingY+(indice+.5)*alturaLinha,largura-2*paddingX));
-    ctx.restore();
+    ctx.globalAlpha=Math.min(1,(FALA_DURACAO-t)/FALA_FADE);ctx.fillStyle='rgba(255, 255, 255, 0.85)';ctx.beginPath();ctx.roundRect(esquerda,corpoY,largura,altura,4*unidade);ctx.fill();ctx.fillStyle='#0f172a';ctx.textAlign='center';ctx.textBaseline='middle';
+    linhas.forEach((linha,indice)=>ctx.fillText(linha,esquerda+largura/2,corpoY+paddingY+(indice+.5)*alturaLinha,largura-2*paddingX));ctx.restore();
   }
-}
-// Barra das ondas no canto inferior direito: bandeiras nas Grandes Ondas e cabeça de pirata na onda atual.
-function desenharProgressoDasOndas(){
-  const poderes=document.querySelector('.poderes-emergencia').getBoundingClientRect(),haki=document.querySelector('.haki-bar').getBoundingClientRect(),unidade=SCENE_H/canvas.clientHeight;
-  const largura=Math.min(262,(poderes.left-haki.right-18)*unidade-60),total=game.plano.length;
-  if(largura<58||!total)return;
-  const progresso=Math.min(1,game.ondaAtual/total),trilho={x:poderes.left*unidade-largura-40,y:poderes.bottom*unidade-14,largura,altura:10};
-  ctx.save();ctx.translate(0,trilho.y-627);trilho.y=627;
-  ctx.fillStyle='#4a2c17d9';ctx.strokeStyle='#e8c473';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(trilho.x-28,606,largura+60,40,8);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#2b1a0e';ctx.beginPath();ctx.roundRect(trilho.x,trilho.y,trilho.largura,trilho.altura,4);ctx.fill();
-  ctx.fillStyle='#edc454';ctx.beginPath();ctx.roundRect(trilho.x,trilho.y,trilho.largura*progresso,trilho.altura,4);ctx.fill();
-  for(const onda of game.plano)if(onda.bandeira)desenharBandeira(trilho.x+trilho.largura*onda.numero/total,trilho.y);
-  desenharCabecaPirata(trilho.x+trilho.largura*progresso,trilho.y+trilho.altura/2);
-  ctx.restore();
 }
 function desenharBandeira(x,base){
   ctx.strokeStyle='#f3e6c2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,base);ctx.lineTo(x,base-17);ctx.stroke();
@@ -1563,8 +1642,8 @@ function update(dt){
   if(game.introTimer>0){game.introTimer=Math.max(0,game.introTimer-dt);if(game.introTimer===0)ui.stageIntro.hidden=true;}
   for(const type of Object.keys(game.cooldowns))game.cooldowns[type]=Math.max(0,game.cooldowns[type]-dt);
   if(game.waveNotice>0){game.waveNotice=Math.max(0,game.waveNotice-dt);if(game.waveNotice===0)ui.waveAlert.hidden=true;}
-  game.skyTimer-=dt;if(game.skyTimer<=0){if(!configAtual.planejamento&&regrasArco().carneCeu)dropCarne(LEFT+40+Math.random()*(RIGHT-LEFT-80),35+Math.random()*(H-70),true);game.skyTimer=INTERVALO_CEU_CARNE;}
-  atualizarOndas(dt);
+  game.skyTimer-=dt;if(game.skyTimer<=0){dropCarne(LEFT+40+Math.random()*(RIGHT-LEFT-80),35+Math.random()*(H-70),true,50);game.skyTimer=INTERVALO_CEU_CARNE;}
+  if(!atualizarInimigosDeAbertura(dt))atualizarOndas(dt);
   if(game.esteira.ativa&&!(arrasteHud&&arrasteHud.ativo&&arrasteHud.indiceEsteira!==null))atualizarEsteira(dt);
   atualizarFumaca(dt);
   atualizarZoros(dt);
@@ -1585,6 +1664,7 @@ function update(dt){
     if(plant.type==='chopper'){updateChopper(plant,dt);continue;}
     if(plant.type==='brook'||plant.type==='sanji'){updateAtacanteNovo(plant,dt);continue;}
     if(plant.type==='usopp'){updateArmadilha(plant,dt);continue;}
+    if(plant.type==='franky'){updateFranky(plant,dt);continue;}
     plant.timer-=dt;decayFx(plant,dt);
     plant.actionAnimation=Math.max(0,(plant.actionAnimation||0)-dt);
     if(plant.type==='capitao'){
@@ -1624,7 +1704,7 @@ function update(dt){
     const sheet=sprites[enemy.type];ensureAnim(enemy,sheet);decayFx(enemy,dt);enemy.stun=Math.max(0,(enemy.stun||0)-dt);const atordoado=enemy.stun>0;
     if(enemy.expulso){enemy.expulso.tempo+=dt;enemy.x+=900*dt;if(enemy.x>RIGHT+120)enemy.hp=0;continue;}
     if(enemy.paraquedas>0){enemy.paraquedas=Math.max(0,enemy.paraquedas-dt);continue;}
-    enemy.chill=Math.max(0,(enemy.chill||0)-dt);const dtInimigo=dt*(enemy.chill>0?.5:1);
+    enemy.chill=Math.max(0,(enemy.chill||0)-dt);if(enemy.queima>0){const tempoQueima=Math.min(dt,enemy.queima);enemy.hp-=enemy.queimaDano*tempoQueima;enemy.queima-=tempoQueima;if(enemy.hp<=0)continue;}const dtInimigo=dt*(enemy.chill>0?.5:1);
     if(!enemy.entrouNaTela&&enemy.x<W&&!enemy.subterraneo){enemy.entrouNaTela=true;if(enemy.type==='boss')falar(enemy,true);else if(Math.random()<.15)falar(enemy);}
     const navio=game.navios[enemy.lane];
     if(navio.state==='active'&&Math.abs(enemy.x-navio.x)<48){registrarImpacto(enemy);enemy.hp=0;continue;}
@@ -1727,17 +1807,6 @@ function atualizarSocoEsticado(proj,dt){
   }
   if(proj.x>=RIGHT)proj.recuando=true;
 }
-function desenharSocoEsticado(proj){
-  if(proj.espera>0||proj.x<=proj.ombro)return;
-  const altura=figuraNaFileira(proj.lane).altura,y=(proj.lane+.5)*ROW-altura*.56;
-  const cor=proj.gear===5?'#fff7dc':proj.gear>=3?'#24222e':'#e9a179';
-  ctx.save();ctx.lineCap='round';
-  if(proj.gear===2||proj.gear===5){ctx.shadowColor=proj.gear===2?'#ff87b7':'#ffc64e';ctx.shadowBlur=14;}
-  line(proj.ombro,y,proj.x,y,cor,9);
-  cartoonOval(proj.x,y,12,9,cor,proj.gear===5?'#f5c24d':'#533733',2);
-  if(proj.gear===5)for(let indice=0;indice<4;indice++){const x=proj.ombro+(proj.x-proj.ombro)*(indice+.5)/4;line(x-5,y+6,x+4,y-7,'#ffd25a',2);}
-  ctx.restore();
-}
 function plantHasTarget(plant){return [...game.enemies,...game.obstaculos].some(enemy=>enemy.hp>0&&enemy.lane===plant.lane&&enemy.x>plant.x);}
 function apagarChamasNaCelula(lane,col){
   game.ondasFogo=game.ondasFogo.filter(onda=>{if(onda.lane!==lane)return true;if(onda.col!==undefined)return onda.col!==col;(onda.apagadas||=new Set()).add(col);return true;});
@@ -1746,7 +1815,7 @@ function apagarChamasNaCelula(lane,col){
 function updateNami(planta,dt){
   decayFx(planta,dt);if(planta.hp<=0)return;const sheet=sprites.nami,anim=ensureAnim(planta,sheet);
   if(anim.state==='idle'){const alvo=game.enemies.find(enemy=>enemy.hp>0&&!enemy.paraquedas&&!enemy.expulso&&enemy.lane===planta.lane&&Math.abs(enemy.x-planta.x)<=28);if(alvo){planta.alvoChoque=alvo;playAnim(planta,'attack',sheet,null,true);return;}tickAnim(planta,sheet,dt);return;}
-  if(anim.state==='attack'&&tickAnim(planta,sheet,dt)==='impact'){const alvo=planta.alvoChoque;if(alvo&&alvo.hp>0&&game.enemies.includes(alvo))alvo.stun=Math.max(alvo.stun||0,10);if(game.fumaca[planta.lane])game.fumaca[planta.lane][planta.col]=10;apagarChamasNaCelula(planta.lane,planta.col);game.effects.push({x:planta.x,y:planta.y,life:.8});SFX.explosion();}
+  if(anim.state==='attack'&&tickAnim(planta,sheet,dt)==='impact'){const alvo=planta.alvoChoque;if(alvo&&alvo.hp>0&&game.enemies.includes(alvo))alvo.stun=Math.max(alvo.stun||0,10);for(const enemy of game.enemies)if(enemy.hp>0&&enemy.lane===planta.lane)enemy.chill=Math.max(enemy.chill||0,6);if(game.fumaca[planta.lane])game.fumaca[planta.lane][planta.col]=10;apagarChamasNaCelula(planta.lane,planta.col);game.effects.push({x:planta.x,y:planta.y,life:.8});SFX.explosion();}
   else if(anim.state==='final')tickAnim(planta,sheet,dt);
   if(anim.done&&anim.state==='attack')playAnim(planta,'final',sheet,null,true);else if(anim.done&&anim.state==='final')planta.hp=0;
 }
@@ -1762,8 +1831,8 @@ function updateAtacanteNovo(planta,dt){
   const alvo=planta.type==='brook'?plantHasTarget(planta):alvosDoChute(planta).length>0;
   if(alvo&&planta.timer<=impactDelay(sheet,'attack')&&(a.state!=='attack'||a.fired||a.done)){playAnim(planta,'attack',sheet,null,true);planta.squash=-.35;}
   if(tickAnim(planta,sheet,dt)==='impact'&&alvo){
-    if(planta.type==='brook'){game.bullets.push({kind:'nota',fonte:'nota',lane:planta.lane,x:planta.x+30,y:planta.y-30,t:0,speed:320,damage:danoDe('brook'),chill:4,hitEnemies:new Set()});audio.play('shoot');}
-    else{for(const enemy of alvosDoChute(planta)){aplicarDano(enemy,danoDe('sanji'),FONTES.chute);}limparFumacaArea(planta);game.effects.push({x:planta.x+60,y:planta.y,life:.5});audio.play('hit');}
+    if(planta.type==='brook'){game.bullets.push({kind:'nota',fonte:'nota',lane:planta.lane,x:planta.x+30,y:planta.y-30,t:0,speed:320,damage:danoDe('brook'),chill:6,hitEnemies:new Set()});audio.play('shoot');}
+    else{for(const enemy of alvosDoChute(planta)){enemy.escudo=0;aplicarDano(enemy,danoDe('sanji'),FONTES.chute);enemy.queima=4;enemy.queimaDano=15;}limparFumacaArea(planta);game.effects.push({x:planta.x+60,y:planta.y,life:.5});audio.play('hit');}
     planta.timer=Math.max(planta.timer,0)+units[planta.type].interval;planta.squash=1;
   }
   if(a.done&&a.state==='attack')playAnim(planta,'idle',sheet,null,true);
@@ -1802,6 +1871,16 @@ function decayArmadura(planta,dt){
   if(planta.quebra){planta.quebra.t+=dt;if(planta.quebra.t>=planta.quebra.dur)planta.quebra=null;}
 }
 // Chopper: produz carne sem inimigos na fileira; com inimigos, ataca e dispara a Bola de Pelo no impacto.
+function updateFranky(plant,dt){
+  decayFx(plant,dt);
+  if(plant.hp<=0)return;
+  plant.timer=Math.max(0,plant.timer-dt);
+  if(plant.timer>0)return;
+  const target=game.enemies.filter(enemy=>enemy.hp>0&&enemy.lane===plant.lane&&enemy.x>plant.x).sort((a,b)=>a.x-b.x)[0];
+  if(!target)return;
+  game.bullets.push({kind:'fire',fonte:'franky',lane:plant.lane,x:plant.x+28,y:plant.y-30,t:0,speed:420,damage:danoDe('franky'),knockback:CELL*.6,hitEnemies:new Set()});
+  plant.timer=units.franky.interval;audio.play('shoot');
+}
 function updateChopper(plant,dt){
   const sheet=sprites.chopper,a=ensureAnim(plant,sheet);
   decayFx(plant,dt);
@@ -1817,10 +1896,9 @@ function updateChopper(plant,dt){
   tickAnim(plant,sheet,dt);
   if(hasTarget)return;
   plant.timer-=dt;
-  if(plant.timer<=0)plant.carneDue=true;
-  if(plant.carneDue&&Math.floor(a.t)%sheet.states.idle.frames.length===9){
-    game.carnes.push({x:plant.x+22,y:plant.y-24,targetY:plant.y+8,life:TEMPO_CARNE,fromSky:false,jump:{x0:plant.x+22,y0:plant.y-24,x1:plant.x+38,y1:plant.y+8,t:0,dur:.5}});
-    plant.carneDue=false;plant.timer=units.chopper.interval;plant.squash=1;
+  if(plant.timer<=0){
+    game.carnes.push({x:plant.x+22,y:plant.y-24,targetY:plant.y+8,life:TEMPO_CARNE,fromSky:false,valor:50,jump:{x0:plant.x+22,y0:plant.y-24,x1:plant.x+38,y1:plant.y+8,t:0,dur:.5}});
+    plant.timer=units.chopper.interval;plant.squash=1;
   }
 }
 // Quadros com pés em y+fx.base (ou centralizados com fx.center); devolve o topo desenhado.
@@ -1921,9 +1999,10 @@ function drawPlant(plant){
 }
 // Dano e disparos saem no quadro de impacto da animação de ataque.
 function enemyBlocker(enemy){
-  // Usopp não bloqueia ninguém; Koby ignora barris; o Caesar, que anda para a direita, bloqueia pelo lado de trás.
   const direita=(enemy.direcao||-1)>0,distancia=plant=>direita?plant.x-enemy.x:enemy.x-plant.x;
-  return game.plants.filter(plant=>plant.lane===enemy.lane&&plant.hp>0&&plant.type!=='usopp'&&!(enemy.voando&&plant.type==='barrier')&&distancia(plant)>=-15&&distancia(plant)<45).sort((a,b)=>direita?a.x-b.x:b.x-a.x)[0];
+  const proximas=game.plants.filter(plant=>plant.lane===enemy.lane&&plant.hp>0&&plant.type!=='usopp'&&!(enemy.voando&&plant.type==='barrier'&&enemy.type!=='koby')&&distancia(plant)>=-15&&distancia(plant)<45).sort((a,b)=>direita?a.x-b.x:b.x-a.x);
+  if(enemy.type==='koby'&&!enemy.pulado&&proximas.length){enemy.pulado=proximas[0];return undefined;}
+  return proximas.find(plant=>plant!==enemy.pulado);
 }
 function startEnemyAction(enemy,kind){
   const sheet=sprites[enemy.type];ensureAnim(enemy,sheet);
@@ -1933,7 +2012,7 @@ function startEnemyAction(enemy,kind){
 }
 function resolveEnemyImpact(enemy,kind){
   enemy.squash=1;
-  if(kind==='melee'){if(enemy.type==='marineSword')SFX.slash();else SFX.punch();const target=enemyBlocker(enemy);if(target){danoEmPlanta(target,100);target.squash=-.3;}}
+  if(kind==='melee'){if(enemy.type==='marineSword')SFX.slash();else SFX.punch();const target=enemyBlocker(enemy);if(target){danoEmPlanta(target,inimigos[enemy.type].dano??100);target.squash=-.3;}}
   else if(kind==='shoot')launchEnemyShot(enemy,'fish');
   else if(kind==='special')launchEnemyShot(enemy,'knife');
 }
@@ -2003,6 +2082,18 @@ function desenharLinhaInvasao(rows){
   }
   ctx.restore();
 }
+function desenharProgressoDasOndas(){
+  const poderes=document.querySelector('.poderes-emergencia').getBoundingClientRect(),haki=document.querySelector('.haki-bar').getBoundingClientRect(),unidade=SCENE_H/canvas.clientHeight;
+  const largura=Math.min(262,(poderes.left-haki.right-18)*unidade-60),total=game.plano.length;
+  if(largura<58||!total)return;
+  const progresso=Math.min(1,game.ondaAtual/total),trilho={x:poderes.left*unidade-largura-40,y:poderes.bottom*unidade-14,largura,altura:10};
+  ctx.save();ctx.translate(0,trilho.y-627);trilho.y=627;
+  ctx.fillStyle='#4a2c17d9';ctx.strokeStyle='#e8c473';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(trilho.x-28,606,largura+60,40,8);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#2b1a0e';ctx.beginPath();ctx.roundRect(trilho.x,trilho.y,trilho.largura,trilho.altura,4);ctx.fill();
+  ctx.fillStyle='#edc454';ctx.beginPath();ctx.roundRect(trilho.x,trilho.y,trilho.largura*progresso,trilho.altura,4);ctx.fill();
+  for(const onda of game.plano)if(onda.bandeira)desenharBandeira(trilho.x+trilho.largura*onda.numero/total,trilho.y);
+  desenharCabecaPirata(trilho.x+trilho.largura*progresso,trilho.y+trilho.altura/2);ctx.restore();
+}
 function draw(){
   const tremor=Math.max(0,(game.tremorAte-game.time)/.45),tx=Math.sin(game.time*70)*9*tremor,ty=Math.cos(game.time*83)*6*tremor;
   enquadrarCampo();
@@ -2020,7 +2111,6 @@ function draw(){
   if(game.hover&&game.selected&&!['shovel','haki','franky','zoro','poderVento'].includes(game.selected)&&['playing','planning'].includes(game.state)&&!game.plants.some(plant=>plant.hp>0&&plant.lane===game.hover.lane&&plant.col===game.hover.col)){const y=(game.hover.lane+.5)*ROW;nosPes(y,()=>{ctx.save();ctx.globalAlpha=.48;drawPlant({type:game.selected,x:centroDaColuna(game.hover.col),y,hp:1,maxHp:1});ctx.restore();});}
   for(const caixa of game.obstaculos)nosPes(caixa.y,()=>{ctx.save();if(caixa.brilhante&&caixa.hp>0){ctx.shadowColor='#ffdc55';ctx.shadowBlur=10+5*Math.sin(game.time*6);}drawSheetFrame(ctx,sprites.caixote,quadroCaixote(caixa),centroDaColuna(caixa.col),caixa.y,64,68,{base:0,grade:true,flash:caixa.flash});ctx.restore();});
   for(const plant of game.plants)nosPes(plant.y,()=>drawPlant(plant));
-  for(const proj of game.bullets)if(proj.type==='rubber_punch')nosPes((proj.lane+.5)*ROW,()=>desenharSocoEsticado(proj));
   for(const enemy of game.enemies)if(!emNevoa(enemy))nosPes((enemy.lane+.5)*ROW,()=>drawEnemy(enemy));
   for(const navio of game.navios)if(navio.state!=='spent'&&!campaign[campaignIndex(game.stage)].canhoesNaArte)drawNavio(navio);
   for(const bullet of game.bullets)atBoardY((bullet.lane+.5)*ROW,()=>{if(bullet.kind==='pelo'){drawSheetFrame(ctx,sprites.projetil_bola_pelo,Math.floor(bullet.t*16)%4,bullet.x,bullet.y,48,48,{shadow:false,center:true});}else if(bullet.kind==='soco'){roundRect(bullet.x-12,bullet.y-8,24,16,6,'#edc79d');line(bullet.x+1,bullet.y-6,bullet.x+1,bullet.y+4,'#a37050',2);}else if(bullet.kind==='beam'){ctx.save();ctx.shadowColor='#69ff7d';ctx.shadowBlur=12;line(bullet.x-35,bullet.y,bullet.x+12,bullet.y,'#43e65f',8);line(bullet.x-35,bullet.y,bullet.x+12,bullet.y,'#e1ffd9',3);ctx.restore();}else if(bullet.kind==='nota'){desenharSprite(sprites.nota,4,1,Math.floor(bullet.t*10)%4,bullet.x,bullet.y,44,44,false);}else desenharSprite(bullet.kind==='fire'?sprites.fire:sprites.grain,2,2,Math.floor(game.time*10)%4,bullet.x,bullet.y,bullet.kind==='explosive'?64:bullet.kind==='fire'?44:32,bullet.kind==='explosive'?40:24,false);});
