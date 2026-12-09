@@ -383,26 +383,29 @@ const cameraCampo={x:0,y:0,escala:1,zoomCover:1};
 let LANES = 5, ROW = H / LANES;
 const TOTAL_FASES = 50;
 const arcoDe=s=>Math.floor((s-1)/10)+1, subFaseDe=s=>(s-1)%10+1, rotuloFase=s=>`${arcoDe(s)}-${subFaseDe(s)}`;
-const linhasTabuleiro=Array.from({length:LANES+1},(_,linha)=>SCENE_H*(GRID.y+GRID.height*linha/LANES));
 const campaign=[
-  {name:'East Blue',periodo:'Dia',regras:{carneCeu:true}},
-  {name:'Alabasta',periodo:'Noite',regras:{carneCeu:false}},
-  {name:'Skypiea',periodo:'Nuvens',regras:{carneCeu:true}},
-  {name:'Marineford',periodo:'Fortaleza',regras:{carneCeu:true}},
-  {name:'Wano',periodo:'Onigashima',regras:{carneCeu:true}}
-].map(arco=>({...arco,left:LEFT,right:RIGHT,rows:linhasTabuleiro}));
+  {name:'East Blue',periodo:'Dia',piso:[.299,.814,.284,.815],linhas:[.208,.329,.451,.574,.699,.823],regras:{carneCeu:true}},
+  {name:'Alabasta',periodo:'Noite',piso:[.298,.753,.232,.816],linhas:[.324,.409,.502,.601,.709,.825],regras:{carneCeu:false}},
+  {name:'Skypiea',periodo:'Nuvens',piso:[.316,.875,.286,.899],linhas:[.267,.385,.505,.625,.751,.881],canhoesNaArte:true,regras:{carneCeu:true}},
+  {name:'Marineford',periodo:'Fortaleza',piso:[.304,.739,.215,.801],linhas:[.375,.470,.570,.677,.790,.906],regras:{carneCeu:true}},
+  {name:'Wano',periodo:'Onigashima',piso:[.342,.857,.310,.901],linhas:[.304,.400,.500,.606,.713,.819],canhoesNaArte:true,regras:{carneCeu:true}}
+].map(arco=>({...arco,left:LEFT,right:RIGHT,rows:arco.linhas.map(fracao=>fracao*SCENE_H)}));
 function campaignIndex(stage){return arcoDe(stage)-1;}
 function regrasArco(){return campaign[campaignIndex(game.stage)].regras;}
 function screenY(logicalY){const rows=campaign[campaignIndex(game.stage)].rows,index=Math.max(0,Math.min(LANES-1,Math.floor(logicalY/ROW)));return rows[index]+(logicalY-index*ROW)/ROW*(rows[index+1]-rows[index]);}
 function logicalY(screenPosition){const rows=campaign[campaignIndex(game.stage)].rows;let index=rows.findIndex((value,position)=>position<LANES&&screenPosition<rows[position+1]);if(index<0)index=LANES-1;return index*ROW+(screenPosition-rows[index])/(rows[index+1]-rows[index])*ROW;}
-function limitesFileira(t){return {inicio:SCENE_W*(.295-t*.032),fim:SCENE_W*(.835+t*.032)};}
+function limitesFileira(t){
+  const {x,escala}=cameraCampo,[esquerdaTopo,direitaTopo,esquerdaBase,direitaBase]=campaign[campaignIndex(game.stage)].piso;
+  return {inicio:x+LARGURA_BASE*escala*(esquerdaTopo+(esquerdaBase-esquerdaTopo)*t),fim:x+LARGURA_BASE*escala*(direitaTopo+(direitaBase-direitaTopo)*t)};
+}
 function projetarX(x,lane){const {inicio,fim}=limitesFileira((lane+.5)/LANES);return inicio+(x-LEFT)*(fim-inicio)/(RIGHT-LEFT);}
 function naFileira(y,base,callback){
   const lane=Math.max(0,Math.min(LANES-1,Math.floor(y/ROW))),{inicio,fim}=limitesFileira((lane+.5)/LANES);
   ctx.save();ctx.translate(inicio,base-OFFSET_Y-y);ctx.scale((fim-inicio)/(RIGHT-LEFT),1);ctx.translate(-LEFT,0);callback();ctx.restore();
 }
-function atBoardY(y,callback){naFileira(y,screenY(y),callback);}
-function figuraNaFileira(lane){const cellHeight=SCENE_H*GRID.height/LANES;return {altura:cellHeight*.86,base:linhasTabuleiro[lane]+cellHeight*.85};}
+function alturaProjetada(y){return cameraCampo.y+y*cameraCampo.escala;}
+function atBoardY(y,callback){naFileira(y,alturaProjetada(screenY(y)),callback);}
+function figuraNaFileira(lane){const rows=campaign[campaignIndex(game.stage)].rows,cellHeight=(rows[lane+1]-rows[lane])*cameraCampo.escala;return {altura:cellHeight*.86,base:alturaProjetada(rows[lane])+cellHeight*.85};}
 function efeitoFigura(entidade,estado){
   if(entidade.dying||entidade.dead){
     const anim=entidade.anim,dur=anim?.dur||1;
@@ -829,7 +832,7 @@ function buildNewSprites(S){
   const novos={};
   if(S.brook_atacar&&S.brook_morrer){const n=S.brook_atacar.cols*S.brook_atacar.rows,meio=Math.ceil(n/2);novos.brook=plantaComEstados({idle:{sheet:S.brook_atacar,frames:faixa(0,meio),loop:true,fps:6},attack:{sheet:S.brook_atacar,frames:faixa(meio,n),dur:.9,impact:2},die:{sheet:S.brook_morrer,frames:todos(S.brook_morrer),dur:1.2}});}
   if(S.sanji_atacar&&S.sanji_morrer){const n=S.sanji_atacar.cols*S.sanji_atacar.rows,meio=Math.ceil(n/3);novos.sanji=plantaComEstados({idle:{sheet:S.sanji_atacar,frames:faixa(0,meio),loop:true,fps:6},attack:{sheet:S.sanji_atacar,frames:faixa(meio,n),dur:.9,impact:Math.floor((n-meio)/2)},die:{sheet:S.sanji_morrer,frames:todos(S.sanji_morrer),dur:1}});}
-  if(S.usopp_morrer){const armadilha=S.usopp_armadilha||S.usopp_morrer,temArmadilha=!!S.usopp_armadilha;novos.usopp=plantaComEstados({idle:{sheet:armadilha,frames:[0],loop:true},preparar:{sheet:armadilha,frames:temArmadilha?faixa(0,4):[0],loop:true,fps:2},pronto:{sheet:armadilha,frames:temArmadilha?faixa(4,7):[0],loop:true,fps:3},explodir:{sheet:armadilha,frames:temArmadilha?faixa(7,10):[0],dur:.8},die:{sheet:S.usopp_morrer,frames:todos(S.usopp_morrer),dur:.8}});}
+  if(S.usopp_morrer){const armadilha=S.usopp_armadilha||S.usopp_morrer;novos.usopp=plantaComEstados({idle:{sheet:armadilha,frames:[0],loop:true},preparar:{sheet:armadilha,frames:S.usopp_armadilha?[0,1,2,2]:[0],dur:units.usopp.armacao},pronto:{sheet:armadilha,frames:[0],loop:true},die:{sheet:S.usopp_morrer,frames:todos(S.usopp_morrer),dur:.8}});}
   if(S.armadura_franky)novos.armadura=S.armadura_franky;
   if(S.franky_construir)novos.frankyConstruir=S.franky_construir;
   if(S.franky_morrer)novos.frankyMorrer=S.franky_morrer;
@@ -1232,8 +1235,7 @@ function enquadrarCampo(){
   const limitar=(valor,minimo,maximo)=>Math.max(minimo,Math.min(maximo,valor));
   const x=limitar((SCENE_W-LARGURA_BASE*escala)/2,margem-inicio*escala,direita-RIGHT*escala);
   const y=limitar((SCENE_H-SCENE_H*escala)/2,topo-rows[0]*escala,base-rows[LANES]*escala);
-  const bgW=LARGURA_BASE*escala,bgH=SCENE_H*escala,gridWidth=bgW*GRID.width,gridHeight=bgH*GRID.height;
-  Object.assign(cameraCampo,{x,y,escala,zoomCover,gridStartX:x+bgW*GRID.x,gridStartY:y+bgH*GRID.y,gridWidth,gridHeight,cellWidth:gridWidth/COLS,cellHeight:gridHeight/LANES});
+  Object.assign(cameraCampo,{x,y,escala});
   if(game.bau){const alvo=y+screenY(H/2)*escala;game.bau.x=x+(LEFT+RIGHT)/2*escala;game.bau.y+=alvo-game.bau.targetY;game.bau.targetY=alvo;}
 }
 new ResizeObserver(ajustarCampo).observe(palco);
@@ -1268,7 +1270,7 @@ document.addEventListener('pointerup',evento=>{if(!arrasteHud||arrasteHud.id!==e
 document.addEventListener('pointercancel',()=>{arrasteHud=null;document.getElementById('hakiCursor').hidden=true;if(game){game.hover=null;renderEsteira();}});
 ui.shovel.addEventListener('click',()=>{if(!game||!['playing','planning'].includes(game.state))return;game.selectedCapitao=null;game.selected=game.selected==='shovel'?null:'shovel';audio.play('select');updateUI();});
 function position(event){
-  const ponto=pontoDeTela(event),y=logicalY(ponto.y);
+  const ponto=pontoDeTela(event),y=logicalY((ponto.y-cameraCampo.y)/cameraCampo.escala);
   const {inicio,fim}=limitesFileira(Math.max(0,Math.min(1,y/H)));
   return {x:LEFT+(ponto.x-inicio)*(RIGHT-LEFT)/(fim-inicio),y};
 }
@@ -2002,23 +2004,31 @@ function drawCarne(carne){if(carne.life<=CARNE_PISCA&&Math.floor(game.time*6)%2=
   const y=carne.y+Math.sin(game.time*4+carne.x)*3,x=carne.x;ellipse(x,y,24,24,'#ffec8770');ctx.save();ctx.translate(x,y);ctx.rotate(-.25);cartoonOval(0,-2,10,17,'#f4cb46','#a67225');for(let row=-2;row<=2;row++)for(let col=-1;col<=1;col++)cartoonOval(col*5,row*5-3,2,2,'#ffe787',null);cartoonOval(-8,9,5,10,'#72b849','#457b36');cartoonOval(8,9,5,10,'#5da83b','#457b36');ctx.restore();
 }
 function contornarCelula(col,lane){
-  const topo=limitesFileira(lane/LANES),base=limitesFileira((lane+1)/LANES),y=linhasTabuleiro[lane]-OFFSET_Y,fimY=linhasTabuleiro[lane+1]-OFFSET_Y;
+  const rows=campaign[campaignIndex(game.stage)].rows,topo=limitesFileira(lane/LANES),base=limitesFileira((lane+1)/LANES),y=alturaProjetada(rows[lane])-OFFSET_Y,fimY=alturaProjetada(rows[lane+1])-OFFSET_Y;
   const borda=({inicio,fim},indice)=>inicio+(fim-inicio)*indice/COLS;
   ctx.beginPath();ctx.moveTo(borda(topo,col),y);ctx.lineTo(borda(topo,col+1),y);ctx.lineTo(borda(base,col+1),fimY);ctx.lineTo(borda(base,col),fimY);ctx.closePath();ctx.stroke();
+}
+function desenharLinhaInvasao(rows){
+  const ponto=indice=>{const {inicio,fim}=limitesFileira(indice/LANES);return [inicio+(fim-inicio)*3/COLS,alturaProjetada(rows[indice])-OFFSET_Y];};
+  ctx.save();ctx.strokeStyle='#f0d95d';ctx.lineWidth=3;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(...ponto(0));ctx.lineTo(...ponto(LANES));ctx.stroke();ctx.setLineDash([]);
+  for(let indice=0;indice<LANES;indice++){
+    const [x,y]=ponto(indice);ctx.fillStyle='#522d20';ctx.fillRect(x-2,y+4,3,18);
+    ctx.fillStyle='#e6543e';ctx.beginPath();ctx.moveTo(x+1,y+4);ctx.lineTo(x+15,y+9);ctx.lineTo(x+1,y+14);ctx.fill();
+  }
+  ctx.restore();
 }
 function draw(){
   const tremor=Math.max(0,(game.tremorAte-game.time)/.45),tx=Math.sin(game.time*70)*9*tremor,ty=Math.cos(game.time*83)*6*tremor;
   enquadrarCampo();
-  const {x,y,escala,zoomCover}=cameraCampo,imagem=sprites.sceneries[campaignIndex(game.stage)];
+  const {x,y,escala}=cameraCampo,imagem=sprites.sceneries[campaignIndex(game.stage)];
   ctx.setTransform(canvas.width/SCENE_W,0,0,canvas.height/SCENE_H,0,0);
-  const larguraCover=LARGURA_BASE*zoomCover,alturaCover=SCENE_H*zoomCover;
-  ctx.drawImage(imagem,(SCENE_W-larguraCover)/2,(SCENE_H-alturaCover)/2,larguraCover,alturaCover);
+  ctx.fillStyle='#101b23';ctx.fillRect(0,0,SCENE_W,SCENE_H);
   ctx.save();ctx.translate(x,y);ctx.scale(escala,escala);ctx.translate(tx,ty);
   ctx.drawImage(imagem,0,0,LARGURA_BASE,SCENE_H);
   ctx.restore();ctx.save();ctx.translate(0,OFFSET_Y);
   const rows=campaign[campaignIndex(game.stage)].rows;
-  for(const col of configFase(game.stage).forbiddenCols)for(let lane=0;lane<LANES;lane++){const x=projetarX(centroDaColuna(col),lane),y=(rows[lane]+rows[lane+1])/2-OFFSET_Y;ctx.save();ctx.strokeStyle='rgba(200,40,40,0.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-12,y-12);ctx.lineTo(x+12,y+12);ctx.moveTo(x+12,y-12);ctx.lineTo(x-12,y+12);ctx.stroke();ctx.restore();}
-  if(configFase(game.stage).linhaInvasao){const x=LEFT+3*CELL;ctx.save();ctx.strokeStyle='#f0d95d';ctx.lineWidth=3;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(x,rows[0]-OFFSET_Y);ctx.lineTo(x,rows[LANES]-OFFSET_Y);ctx.stroke();ctx.setLineDash([]);for(const y of rows.slice(0,-1)){ctx.fillStyle='#522d20';ctx.fillRect(x-2,y-OFFSET_Y+4,3,18);ctx.fillStyle='#e6543e';ctx.beginPath();ctx.moveTo(x+1,y-OFFSET_Y+4);ctx.lineTo(x+15,y-OFFSET_Y+9);ctx.lineTo(x+1,y-OFFSET_Y+14);ctx.fill();}ctx.restore();}
+  for(const col of configFase(game.stage).forbiddenCols)for(let lane=0;lane<LANES;lane++){const x=projetarX(centroDaColuna(col),lane),y=alturaProjetada((rows[lane]+rows[lane+1])/2)-OFFSET_Y;ctx.save();ctx.strokeStyle='rgba(200,40,40,0.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-12,y-12);ctx.lineTo(x+12,y+12);ctx.moveTo(x+12,y-12);ctx.lineTo(x-12,y+12);ctx.stroke();ctx.restore();}
+  if(configFase(game.stage).linhaInvasao)desenharLinhaInvasao(rows);
   if(game.hover&&game.selected&&['playing','planning'].includes(game.state)){ctx.strokeStyle='rgba(255, 255, 180, 0.35)';ctx.lineWidth=2;contornarCelula(game.hover.col,game.hover.lane);}
   if(game.selectedCapitao){ctx.save();ctx.shadowColor='#ffdc50';ctx.shadowBlur=18;ctx.strokeStyle='#ffe66d';ctx.lineWidth=4;contornarCelula(game.selectedCapitao.col,game.selectedCapitao.lane);ctx.restore();}
   if(game.hover&&game.selected&&!['shovel','haki','franky','zoro','poderVento'].includes(game.selected)&&['playing','planning'].includes(game.state)&&!game.plants.some(plant=>plant.hp>0&&plant.lane===game.hover.lane&&plant.col===game.hover.col)){const y=(game.hover.lane+.5)*ROW;nosPes(y,()=>{ctx.save();ctx.globalAlpha=.48;drawPlant({type:game.selected,x:centroDaColuna(game.hover.col),y,hp:1,maxHp:1});ctx.restore();});}
@@ -2026,7 +2036,7 @@ function draw(){
   for(const plant of game.plants)nosPes(plant.y,()=>drawPlant(plant));
   for(const proj of game.bullets)if(proj.type==='rubber_punch')nosPes((proj.lane+.5)*ROW,()=>desenharSocoEsticado(proj));
   for(const enemy of game.enemies)if(!emNevoa(enemy))nosPes((enemy.lane+.5)*ROW,()=>drawEnemy(enemy));
-  for(const navio of game.navios)if(navio.state!=='spent')drawNavio(navio);
+  for(const navio of game.navios)if(navio.state!=='spent'&&!campaign[campaignIndex(game.stage)].canhoesNaArte)drawNavio(navio);
   for(const bullet of game.bullets)atBoardY((bullet.lane+.5)*ROW,()=>{if(bullet.kind==='pelo'){drawSheetFrame(ctx,sprites.projetil_bola_pelo,Math.floor(bullet.t*16)%4,bullet.x,bullet.y,48,48,{shadow:false,center:true});}else if(bullet.kind==='soco'){roundRect(bullet.x-12,bullet.y-8,24,16,6,'#edc79d');line(bullet.x+1,bullet.y-6,bullet.x+1,bullet.y+4,'#a37050',2);}else if(bullet.kind==='beam'){ctx.save();ctx.shadowColor='#69ff7d';ctx.shadowBlur=12;line(bullet.x-35,bullet.y,bullet.x+12,bullet.y,'#43e65f',8);line(bullet.x-35,bullet.y,bullet.x+12,bullet.y,'#e1ffd9',3);ctx.restore();}else if(bullet.kind==='nota'){desenharSprite(sprites.nota,4,1,Math.floor(bullet.t*10)%4,bullet.x,bullet.y,44,44,false);}else desenharSprite(bullet.kind==='fire'?sprites.fire:sprites.grain,2,2,Math.floor(game.time*10)%4,bullet.x,bullet.y,bullet.kind==='explosive'?64:bullet.kind==='fire'?44:32,bullet.kind==='explosive'?40:24,false);});
   for(const shot of game.enemyShots)atBoardY((shot.lane+.5)*ROW,()=>drawEnemyShot(shot));
   for(const carne of game.carnes)atBoardY(carne.y,()=>drawCarne(carne));
@@ -2043,7 +2053,8 @@ function draw(){
     const tipos=tiposDaFase(),tempo=game.abertura,entrada=1-Math.min(1,tempo/.65);
     ctx.save();ctx.globalAlpha=Math.min(1,tempo*8,(2-tempo)*5);
     if(tipos.length)for(let lane=0;lane<LANES;lane++){
-      const borda=Math.min(CELL*.62,(SCENE_W-x)/escala-RIGHT-CELL*.34);
+      const {inicio,fim}=limitesFileira((lane+.5)/LANES),largura=(fim-inicio)/COLS;
+      const borda=Math.min(.62,(SCENE_W-fim)/largura-.34)*CELL;
       const enemy={type:tipos[lane%tipos.length],lane,x:RIGHT+borda+(entrada**2)*CELL*.9+Math.sin(tempo*7+lane)*3,hp:1,maxHp:1,direcao:-1};
       nosPes((lane+.5)*ROW,()=>drawEnemy(enemy));
     }

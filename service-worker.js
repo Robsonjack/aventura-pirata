@@ -1,8 +1,9 @@
-const VERSAO = 'aventura-pirata-v10';
+const VERSAO = 'aventura-pirata-v11';
 // Ao alterar arquivos já cacheados, aumente VERSAO; arquivos novos entram em ARQUIVOS.
 const ARQUIVOS = [
   './index.html',
   './manifest.json',
+  'usopp_armadilha.png',
   'luffy_base.png',
   'luffy_gear2.png',
   'luffy_gear3.png',
